@@ -16,7 +16,11 @@ export class GitHubError extends Error {
   }
 }
 
-export async function github<T>(path: string, schema: z.ZodType<T>): Promise<T> {
+export async function github<T>(
+  path: string,
+  schema: z.ZodType<T>,
+  options: { signal?: AbortSignal; maxBytes?: number; noStore?: boolean } = {},
+): Promise<T> {
   if (
     !/^\/repos\/[a-z\d-]+\/[a-z\d_.-]+(?:[/?]|$)/i.test(path) ||
     /(?:^|\/)\.\.(?:\/|\?|$)/.test(path) ||
@@ -36,8 +40,12 @@ export async function github<T>(path: string, schema: z.ZodType<T>): Promise<T> 
     response = await fetch(`${API}${path}`, {
       headers,
       redirect: "manual",
-      signal: AbortSignal.timeout(12_000),
-      next: { revalidate: CACHE_SECONDS },
+      signal: options.signal
+        ? AbortSignal.any([AbortSignal.timeout(12_000), options.signal])
+        : AbortSignal.timeout(12_000),
+      ...(options.noStore
+        ? { cache: "no-store" as const }
+        : { next: { revalidate: CACHE_SECONDS } }),
     });
   } catch {
     throw new GitHubError(
@@ -103,8 +111,40 @@ export async function github<T>(path: string, schema: z.ZodType<T>): Promise<T> 
       "UPSTREAM_ERROR",
     );
   try {
-    return schema.parse(await response.json());
-  } catch {
+    const maxBytes = options.maxBytes ?? 2_000_000;
+    if (Number(response.headers.get("content-length")) > maxBytes) {
+      await response.body?.cancel();
+      throw new GitHubError(
+        "GitHub response exceeds the bounded analysis byte limit.",
+        422,
+        "RESPONSE_TOO_LARGE",
+      );
+    }
+    const reader = response.body?.getReader();
+    if (!reader) throw new Error("Missing response body");
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value.byteLength;
+        if (total > maxBytes) {
+          await reader.cancel();
+          throw new GitHubError(
+            "GitHub response exceeds the bounded analysis byte limit.",
+            422,
+            "RESPONSE_TOO_LARGE",
+          );
+        }
+        chunks.push(value);
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    return schema.parse(JSON.parse(Buffer.concat(chunks).toString("utf8")));
+  } catch (error) {
+    if (error instanceof GitHubError) throw error;
     throw new GitHubError(
       "GitHub returned an unexpected response. This section is temporarily unavailable.",
       502,

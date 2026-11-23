@@ -1,5 +1,15 @@
 # Progress
 
+## 2026-11-23 — V2 audit and source-evidence engine
+
+- Preserved the 41-commit V1 history and started `feat/change-impact-lab` from verified remote `main` (`916a316`). The only pre-existing file change was Next.js-generated development type imports; no user source was overwritten.
+- Completed the evidence-based audit in `V2_AUDIT.md`. Existing analytics, comparison, file browsing and exports remain in place.
+- Added AST extraction with the TypeScript compiler, local/module-index/extension resolution, root config aliases, import-boundary evidence, cycle-safe reverse paths, candidate-test rationale and portable evidence reports.
+- Added commit-pinned GitHub tree/blob retrieval, bounded source and response budgets, public-only validation, deadline cancellation, partial coverage, rate-limit stop behavior and PR base-snapshot mapping with concurrent-change checks.
+- Initial V2 backend quality gate passed: lint, strict typecheck, all 111 unit/integration/component tests (including preserved V1 suites), and optimized production build.
+- Source parser is a production dependency; the already-installed TypeScript version was retained and the lockfile updated offline after a registry lookup stalled. No repository code or config was executed.
+- Next milestone: interactive workspace, explicit fixture demo, landing/navigation integration, browser verification and V2 documentation.
+
 ## 2026-11-22 — Repository inspection
 
 - Read the complete project brief; confirmed empty repository and intended GitHub remote.
