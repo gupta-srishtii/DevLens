@@ -82,7 +82,7 @@ export function downloadComparison(left: Analysis, right: Analysis) {
   downloadText(body, "devlens-comparison.md", "text/markdown;charset=utf-8");
 }
 
-function downloadText(body: string, filename: string, type: string) {
+export function downloadText(body: string, filename: string, type: string) {
   const blob = new Blob([body], { type });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
