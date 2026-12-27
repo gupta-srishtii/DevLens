@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { ArrowLeftRight, Download, GitCompareArrows, Github } from "lucide-react";
 import { motion } from "motion/react";
 import { AppShell } from "./navigation";
@@ -79,6 +80,12 @@ function ComparisonResults({ left, right }: { left: string; right: string }) {
                   {result.data.repository.license?.spdx_id ?? "No license detected"} ·{" "}
                   {result.data.repository.archived ? "Archived" : "Public"}
                 </span>
+                <Link
+                  className="lab-source-link"
+                  href={`/health?repo=${encodeURIComponent(result.data.repository.full_name)}`}
+                >
+                  Run Repo Revival diagnostics
+                </Link>
                 {result.data.warnings.length > 0 && (
                   <details className="warning-banner">
                     <summary>

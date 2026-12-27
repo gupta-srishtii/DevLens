@@ -9,6 +9,7 @@ import {
   GitBranch,
   GitCompareArrows,
   Github,
+  Wrench,
 } from "lucide-react";
 import { Button } from "./ui/button";
 import { formatDate, safeGithubUrl } from "@/lib/utils";
@@ -32,12 +33,18 @@ export function RepositoryHeader({ analysis }: { analysis: Analysis }) {
     <>
       <div className="workspace-title">
         <div>
-          <p className="eyebrow">A CLOSER LOOK</p>
+          <p className="eyebrow">REPO INTELLIGENCE WORKSPACE</p>
           <h1>
             Repository overview<span className="cyan-period">.</span>
           </h1>
         </div>
         <div className="workspace-actions">
+          <Button variant="outline" asChild>
+            <Link href={`/health?repo=${encodeURIComponent(repo.full_name)}`}>
+              <Wrench />
+              Repo Revival
+            </Link>
+          </Button>
           <Button
             variant="ghost"
             size="icon"
@@ -81,7 +88,9 @@ export function RepositoryHeader({ analysis }: { analysis: Analysis }) {
           <div className="repo-name">
             <span>{repo.owner.login} /</span>
             <strong>{repo.name}</strong>
-            <span className="repo-badge">{repo.archived ? "Archived" : "Public"}</span>
+            <span className="repo-badge">
+              {repo.private ? "Private" : repo.archived ? "Archived" : "Public"}
+            </span>
             {repo.fork && <span className="repo-badge">Fork</span>}
           </div>
           <p>{repo.description || "This repository has no description yet."}</p>
@@ -107,8 +116,8 @@ export function RepositoryHeader({ analysis }: { analysis: Analysis }) {
       <div className="snapshot-line">
         <span className="snapshot-label">GITHUB SNAPSHOT</span>
         <span>
-          Assembled {formatDate(analysis.fetchedAt)} · Upstream cache up to 5 min · Not
-          commit-pinned
+          Assembled {formatDate(analysis.fetchedAt)} · Upstream cache up to 5 min ·{" "}
+          <a href={`/api/download?repo=${encodeURIComponent(repo.full_name)}`}>Download ZIP</a>
         </span>
         <span className="sr-only" role="status">
           {copied ? "Analysis link copied" : ""}

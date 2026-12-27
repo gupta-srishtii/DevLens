@@ -1,32 +1,60 @@
 # DevLens
 
-**See beyond the code.** A public GitHub repository intelligence workspace built with Next.js, TypeScript, and a little more perspective.
+**Understand any codebase. Maintain every repository.**
 
 [![Quality](https://github.com/gupta-srishtii/DevLens/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/gupta-srishtii/DevLens/actions/workflows/ci.yml)
 
 ![DevLens landing page](docs/screenshots/landing.png)
 
-Explore a repository's code, people and momentum without bouncing between tabs. DevLens brings GitHub's public data into a responsive midnight workspace, with transparent samples, inspectable maintenance signals and portable reports.
+DevLens is a developer-first codebase intelligence and repository maintenance platform built with Next.js App Router, strict TypeScript, React Flow, Mermaid, and the GitHub REST & App APIs.
 
-## What it does
+## Two Core Pillars
 
-- Analyze public repositories from an HTTPS GitHub URL or `owner/name`.
-- View repository totals, language byte composition and root-file technology clues.
-- Explore recent commit activity with 30/60/90-day controls and accessible daily data.
-- Search contributors, sort by name or contribution count, and hide bots.
-- Expand repository folders and preview UTF-8 text files on demand.
-- Read sanitized Markdown READMEs and heading-based documentation insights.
-- Filter sampled issues and pull requests; inspect merged PR counts and issue closure times.
-- Inspect every maintenance indicator, its weight, evidence and assessed denominator.
-- Compare two repositories with the same sampling methodology and share the comparison URL.
-- Download Markdown reports, JSON snapshots and combined comparison reports.
-- Use desktop/mobile layouts, keyboard tabs, reduced-motion interactions, and explicit loading/error/empty states.
+### 1. Repo Intelligence (Public Without Login)
 
-No fictional live values. No account required. No browser token storage. Data comes from the GitHub REST API through server-only routes.
+Paste any public GitHub URL or `owner/name` to understand an unfamiliar repository without cloning it:
 
-## Run locally
+- **Repository Discovery:** Languages, frameworks, manifests, lockfiles, entry points, API routes, configuration files, and tests across selected branches.
+- **3-Pane Resizable Workspace (`/repo/[owner]/[repo]` & `/demo`):** Searchable file explorer, center analytical views, and contextual explanations with syntax-highlighted source previews.
+- **Interactive Visual Diagrams:** React Flow architecture & file dependency graphs (zoom, pan, filter, expand modules, JSON export) plus evidence-backed Mermaid system architecture, API route flow, execution flow, and sequence diagrams (`.svg` & `.mmd` export).
+- **Smart File Explanations & Optional AI Engine:** Deterministic beginner-friendly + technical explanations with line references and reverse dependents, plus an optional provider-independent, schema-validated AI explanation layer with strict evidence grounding.
+- **Analytics, Comparison & Developer Workflow:** 30/60/90-day commit activity, contributor filters, sanitized README insights, side-by-side repository comparison (`/compare`), ZIP archive download, HTTPS/SSH clone copy, and VS Code/Cursor instructions.
 
-Use **Node.js 24** (22+ supported).
+### 2. Repo Revival & Push Guardian (GitHub Auth for Private & Monitored Repos)
+
+Connect your own GitHub account via a minimum-permission PKCE OAuth / GitHub App flow (`/auth`):
+
+- **Repo Revival (`/health`):** Evidence-backed diagnostic engine detecting broken relative imports, undeclared/unpinned/advisory-flagged dependencies, missing tests, missing README/setup sections, missing CI/gitignore, oversized or unreferenced modules, and secret patterns — complete with reproducible category scores, before/after commit deltas, suggested patches, and `.md`/`.json` report exports.
+- **Push Guardian (`/guardian`):** Opt-in continuous monitoring via signed GitHub App webhooks (`/api/webhooks/github`) with `X-Hub-Signature-256` HMAC verification, delivery replay deduplication, changed-file static checks, GitHub Check Run reporting, and historical alert logs.
+
+## Architecture Overview
+
+```mermaid
+flowchart LR
+  UI["Developer Workspace (React Flow, Mermaid, 3-Pane Explorer)"] --> API["Next.js App Router APIs"]
+  API --> Guard["Zod Validation, AES-256-GCM Sessions, CSRF, Rate Guard"]
+  Guard --> Intel["Repo Intelligence & Diagram Engine (AST)"]
+  Guard --> Revival["Repo Revival Diagnostics"]
+  Guard --> Guardian["Push Guardian Webhook Scanner"]
+  Intel --> GitHub["GitHub REST & App APIs"]
+  Revival --> GitHub
+  Guardian --> GitHub
+```
+
+## Tech Stack
+
+| Layer           | Technology                                                                                     |
+| --------------- | ---------------------------------------------------------------------------------------------- |
+| Application     | Next.js 16 App Router, React 19, strict TypeScript                                             |
+| Visual Diagrams | React Flow (`@xyflow/react`), Mermaid (strict security mode), Recharts                         |
+| Code & Docs     | TypeScript Compiler AST, Python static parser, `highlight.js`, `react-markdown` + `remark-gfm` |
+| Styling & UI    | Tailwind CSS 4, dark/light theme tokens, Radix primitives, Motion for React, Lucide icons      |
+| Security & Auth | AES-256-GCM HttpOnly sessions, PKCE OAuth, GitHub App JWT (`RS256`), HMAC-SHA256 webhooks, Zod |
+| Testing         | Vitest, React Testing Library, Playwright + Microsoft Edge/Chromium, `@axe-core/playwright`    |
+
+## Run Locally
+
+Use **Node.js 22+** (Node 24 recommended).
 
 ```sh
 git clone https://github.com/gupta-srishtii/DevLens.git
@@ -36,69 +64,54 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000). On Windows PowerShell, use `npm.cmd` if `npm.ps1` is restricted; copy the environment with `Copy-Item .env.example .env.local`.
+Open [http://127.0.0.1:3000](http://127.0.0.1:3000). On Windows PowerShell, use `npm.cmd` and `Copy-Item .env.example .env.local`.
 
-The token is optional. Set `GITHUB_TOKEN` in `.env.local` for a higher API allowance, using a fine-grained read-only token restricted to public repositories. Keep it server-side. `NEXT_PUBLIC_SITE_URL` configures the production metadata origin; Vercel's assigned URL is used automatically when this is omitted.
+### Environment Configuration
 
-Example routes: `/repo/vercel/next.js`, `/repo/facebook/react`, `/compare?left=vercel%2Fnext.js&right=vitejs%2Fvite`.
+- Public repository analysis requires **no** environment variables (`GITHUB_TOKEN` is optional for higher GitHub REST rate limits).
+- For private repositories and Push Guardian webhooks, configure the GitHub App variables described in [docs/GITHUB_APP_SETUP.md](docs/GITHUB_APP_SETUP.md).
+- For optional AI explanations, set `DEVLENS_AI_PROVIDER` and `DEVLENS_AI_API_KEY` on the server; private repositories are never sent to external AI providers without explicit consent.
 
-## A closer look
+## Screenshots
 
-![Repository dashboard using explicitly labeled deterministic test data](docs/screenshots/dashboard.png)
+![Repository dashboard](docs/screenshots/dashboard.png)
 
-![Side-by-side comparison using deterministic test data](docs/screenshots/comparison.png)
+![3-pane Repo Intelligence workspace](docs/screenshots/intelligence-workspace.png)
 
-Dashboard and comparison screenshots use deterministic **test fixtures**, visibly labeled in the repository description. They illustrate the interface and do not claim to show live GitHub statistics. Production has no fixture mode or fallback dataset.
+![Repo Revival diagnostics](docs/screenshots/revival.png)
 
-## Data, with context
+![Repository comparison](docs/screenshots/comparison.png)
 
-Stars and forks are GitHub totals. Commit activity is limited to 100 latest default-branch commits over 90 UTC calendar days; contributors to 30; issue/PR analytics to recently updated samples of 100 records. Root-file markers suggest tooling, not dependency versions. Each panel and exported report describes its scope.
+## Documentation Map
 
-The maintenance checklist measures README, license, contribution guide, code of conduct, workflow presence and recent pushes. Unknown sources are excluded from the denominator. It is **not a code quality or security score**. See the in-app `/methodology` page and [architecture notes](docs/ARCHITECTURE.md).
+- [Beginner Onboarding Guide (Hinglish)](START_HERE.md)
+- [Product Vision](docs/PRODUCT_VISION.md)
+- [Existing Features & Gap Analysis](docs/EXISTING_FEATURES.md)
+- [System Architecture](docs/ARCHITECTURE.md)
+- [Repo Intelligence Engine](docs/REPO_INTELLIGENCE.md)
+- [Diagram Engine](docs/DIAGRAM_ENGINE.md)
+- [Repo Revival Diagnostics](docs/REPO_REVIVAL.md)
+- [Push Guardian](docs/PUSH_GUARDIAN.md)
+- [GitHub App Setup](docs/GITHUB_APP_SETUP.md)
+- [Authentication & Security](docs/AUTHENTICATION_SECURITY.md)
+- [Testing Guide](docs/TESTING.md)
+- [Deployment Guide](docs/DEPLOYMENT.md)
+- [Demo Script](docs/DEMO_SCRIPT.md) & [Product Pitch](docs/PITCH.md)
 
-Upstream requests are cached for up to five minutes. GitHub's own caches and rate limits still apply. A cold repository analysis uses nine upstream requests; comparison uses up to eighteen. Unauthenticated access is normally limited to 60 API requests/hour per originating IP. Missing optional data produces a partial snapshot with warnings.
-
-## Stack
-
-| Layer         | Technology                                                                    |
-| ------------- | ----------------------------------------------------------------------------- |
-| Application   | Next.js 16 App Router, React 19, strict TypeScript                            |
-| Styling       | Tailwind CSS 4, CSS design tokens, local shadcn-style Radix/CVA UI primitives |
-| Interaction   | Motion for React, Radix keyboard-accessible tabs                              |
-| Visualization | Recharts and accessible tabular alternatives                                  |
-| Data          | GitHub REST API, Zod runtime validation, server-only fetch cache              |
-| Documentation | React Markdown, remark-gfm, HTML/image suppression                            |
-| Quality       | Vitest, React Testing Library, Playwright, axe, ESLint, Prettier              |
-| Delivery      | GitHub Actions, pinned action SHAs, Vercel configuration                      |
-
-No database is used: read-only snapshots do not require persistence. The repository map and visual identity are original. Animated-tab patterns were referenced on [21st.dev](https://dev.21st.dev/@kuratlielia/components/tabs); no registry code is silently downloaded at runtime.
-
-## Development and checks
+## Quality & Testing
 
 ```sh
-npm run check          # lint, strict types, unit/integration/component tests, production build
-npm run format:check   # source and documentation formatting
-npm run test:coverage  # data-layer V8 coverage
-npx playwright install --with-deps chromium
-npm run test:e2e       # production server, desktop/mobile journeys and axe checks
+npm run format:check
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npm run test:e2e
 ```
 
-On Windows with installed Edge, the browser tests use Edge automatically. Test fixtures are confined to `tests/`. CI performs the same checks on Linux and uploads reports. See [testing details](docs/TESTING.md) for coverage and verification limits.
+## Security & Scope Boundaries
 
-## Project guide
-
-- [Architecture and tradeoffs](docs/ARCHITECTURE.md)
-- [Vercel and self-hosting deployment](docs/DEPLOYMENT.md)
-- [Testing and screenshot provenance](docs/TESTING.md)
-- [Implementation roadmap](docs/ROADMAP.md)
-- [Verified progress and external blockers](docs/PROGRESS.md)
-- [Changelog](CHANGELOG.md)
-- [Security model](SECURITY.md)
-
-## Deployment and current scope
-
-`vercel.json` prepares a standard Next.js deployment. No production URL is claimed; connecting the owner's Vercel account/project is a remaining external step. See [deployment instructions](docs/DEPLOYMENT.md).
-
-Private repositories, exhaustive history pagination, dependency version analysis, organization defaults, non-GitHub CI evaluation, security scanning, saved accounts and persistent reports are outside this release. Per-process rate limiting needs an edge/distributed counterpart before a high-traffic public launch. Browser verification covers Chromium desktop/mobile viewports, not all engines or real devices.
-
-Contributions should preserve the distinction between totals, samples, unknown data and heuristics. Run the quality gates, update the relevant documentation and keep credentials out of commits.
+- DevLens never executes repository code, scripts, or package hooks on the server.
+- DevLens never modifies repository files automatically or exposes tokens in browser bundles, `localStorage`, or exported reports.
+- AST symbol/import parsing currently targets TypeScript, JavaScript, and Python; other languages are reported honestly with file metadata and raw preview.
+- Multi-instance production deployments should attach a shared database/queue adapter (see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)) and edge rate limiting.

@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "DevLens — See beyond the code. Public GitHub repository intelligence.";
+export const alt = "DevLens — Understand any codebase. Maintain every repository.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -8,34 +8,34 @@ export default function OpenGraphImage() {
   return new ImageResponse(
     <div
       style={{
-        background: "#080e1a",
+        background: "#0b0e14",
         width: "100%",
         height: "100%",
         display: "flex",
         flexDirection: "column",
         justifyContent: "center",
         padding: 90,
-        color: "#e9eef8",
+        color: "#e6edf3",
         fontFamily: "sans-serif",
       }}
     >
-      <div style={{ display: "flex", fontSize: 28, color: "#72e4dc", marginBottom: 45 }}>
-        DevLens / REPOSITORY INTELLIGENCE
+      <div style={{ display: "flex", fontSize: 28, color: "#56d4dd", marginBottom: 45 }}>
+        DevLens · CODEBASE INTELLIGENCE & GUARDIAN
       </div>
       <div
         style={{
-          fontSize: 94,
-          letterSpacing: -5,
-          lineHeight: 1.05,
+          fontSize: 82,
+          letterSpacing: -4,
+          lineHeight: 1.08,
           display: "flex",
           flexDirection: "column",
         }}
       >
-        <span>See beyond</span>
-        <span>the code.</span>
+        <span>Understand any codebase.</span>
+        <span>Maintain every repository.</span>
       </div>
-      <div style={{ color: "#a8bad2", fontSize: 25, marginTop: 40 }}>
-        Code. People. Momentum. A clearer picture.
+      <div style={{ color: "#8b949e", fontSize: 25, marginTop: 40 }}>
+        Architecture diagrams · Smart file explanations · Repo Revival · Push Guardian
       </div>
     </div>,
     size,

@@ -35,16 +35,21 @@ async function mockAnalysis(page: Page) {
   });
 }
 
-test("landing validates input, has accessible navigation and fits the viewport", async ({
+test("landing validates input, toggles theme, has accessible navigation and fits the viewport", async ({
   page,
 }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "See beyond the code." })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: /Understand any codebase/ }),
+  ).toBeVisible();
   await page
     .getByRole("textbox", { name: "GitHub repository URL or owner/name" })
     .fill("https://evil.com/a/b");
   await page.getByRole("button", { name: "Analyze repository" }).click();
   await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
+  await page.getByRole("button", { name: /Switch to light theme/ }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.getByRole("button", { name: /Switch to dark theme/ }).click();
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
     .toBe(true);
@@ -82,6 +87,26 @@ test("repository journey covers tabs, folder expansion, previews and report down
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
     .toBe(true);
   expect(browserErrors).toEqual([]);
+});
+
+test("interactive demo, Repo Revival, Push Guardian, and GitHub Auth pages render cleanly", async ({
+  page,
+}) => {
+  await page.goto("/demo");
+  await expect(page.getByRole("heading", { name: "Interactive workspace tour." })).toBeVisible();
+  await page.getByRole("tab", { name: "Architecture" }).click();
+  await expect(page.getByRole("region", { name: "Interactive architecture graph" })).toBeVisible();
+  await page.getByRole("tab", { name: "Code flow" }).click();
+  await expect(page.getByRole("tab", { name: "System Architecture Map" })).toBeVisible();
+
+  await page.goto("/health");
+  await expect(page.getByRole("heading", { name: "Repository health & fixes." })).toBeVisible();
+
+  await page.goto("/guardian");
+  await expect(page.getByRole("heading", { name: "Push Guardian." })).toBeVisible();
+
+  await page.goto("/auth");
+  await expect(page.getByRole("heading", { name: "GitHub connection." })).toBeVisible();
 });
 
 test("comparison validates distinct projects and renders both sourced snapshots", async ({
@@ -174,7 +199,9 @@ test("capture documented UI screenshots", async ({ page }, testInfo) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await mockAnalysis(page);
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "See beyond the code." })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: /Understand any codebase/ }),
+  ).toBeVisible();
   await page.screenshot({
     path: "docs/screenshots/landing.png",
     fullPage: true,
@@ -191,6 +218,20 @@ test("capture documented UI screenshots", async ({ page }, testInfo) => {
   await expect(page.getByText("55 of 100 assessed points")).toHaveCount(2);
   await page.screenshot({
     path: "docs/screenshots/comparison.png",
+    fullPage: true,
+    animations: "disabled",
+  });
+  await page.goto("/demo");
+  await expect(page.getByRole("heading", { name: "Interactive workspace tour." })).toBeVisible();
+  await page.screenshot({
+    path: "docs/screenshots/intelligence-workspace.png",
+    fullPage: true,
+    animations: "disabled",
+  });
+  await page.goto("/health");
+  await expect(page.getByRole("heading", { name: "Repository health & fixes." })).toBeVisible();
+  await page.screenshot({
+    path: "docs/screenshots/revival.png",
     fullPage: true,
     animations: "disabled",
   });

@@ -1,42 +1,21 @@
 # Progress
 
-## 2026-11-22 — Repository inspection
+## 2026-12-27 — DevLens V2: Repo Intelligence, Visual Diagrams, Repo Revival & Push Guardian
 
-- Read the complete project brief; confirmed empty repository and intended GitHub remote.
-- Verified Node, npm and Git. No applicable parent AGENTS.md found.
-- Planned ten implementation phases in ROADMAP.md.
-- Direct network access to GitHub is restricted in the default executor; installation and remote checks will use native network approval when needed.
+- Preserved all 41 V1 commits (`main`) and 3 V2 AST commits (`feat/change-impact-lab`), plus uncommitted Change Impact Lab files, and created dedicated branch `feature/devlens-v2`.
+- Completed Phase 1 codebase audit and published `docs/PRODUCT_VISION.md`, `docs/EXISTING_FEATURES.md`, updated `docs/ARCHITECTURE.md`, and `docs/IMPLEMENTATION_ROADMAP.md`.
+- Built Phase 2 Repo Intelligence Engine (`src/lib/intelligence/`): multi-ecosystem discovery (TypeScript/JavaScript AST + Python static parser + manifests/lockfiles/frameworks/entry points/API routes), branch selection, beginner + technical per-file explanations, React Flow architecture & dependency graphs, strict-mode Mermaid flowcharts & sequence diagrams, and provider-independent AI explainer (`src/lib/ai/explainer.ts`) with Zod validation and zero-config fallback.
+- Built Phase 3 & Phase 7 Developer UI (`src/components/workspace/`, `src/components/diagrams/`, `src/app/developer-ui.css`): deep graphite dark theme + crisp light theme toggle, redesigned landing page with interactive Architecture Preview, 3-pane resizable repository intelligence workspace, `highlight.js` code viewer, ZIP download (`/api/download`), HTTPS/SSH clone copy, VS Code/Cursor guide, and dedicated `/demo`, `/health`, `/guardian`, and `/auth` routes.
+- Built Phase 4 GitHub Authentication & Isolation (`src/lib/auth/`, `/api/auth/*`): PKCE + state OAuth flow, AES-256-GCM encrypted `HttpOnly` session cookies, CSRF validation, GitHub App JWT support, private repo permission verification, private-AI consent gate, and token revocation.
+- Built Phase 5 & Phase 6 Repo Revival & Push Guardian (`src/lib/revival/`, `src/lib/guardian/`, `src/lib/storage/store.ts`): 7-category deterministic diagnostics with reproducible scores, suggested patches, before/after commit deltas, `.md`/`.json` report exports, signed GitHub App webhook endpoint (`/api/webhooks/github`) with `X-Hub-Signature-256` verification, delivery deduplication, changed-file scanner, and GitHub Check Run support.
+- Added comprehensive multi-ecosystem, security isolation, Repo Revival, and Push Guardian test suites (`tests/intelligence.test.ts`, `tests/security-revival-guardian.test.ts`) and expanded Playwright E2E coverage (`tests/e2e/platform.spec.ts`).
+- Published `START_HERE.md`, `docs/REPO_INTELLIGENCE.md`, `docs/DIAGRAM_ENGINE.md`, `docs/REPO_REVIVAL.md`, `docs/PUSH_GUARDIAN.md`, `docs/GITHUB_APP_SETUP.md`, `docs/AUTHENTICATION_SECURITY.md`, `docs/DEMO_SCRIPT.md`, `docs/PITCH.md`, and upgraded `README.md`.
 
-## Architecture, analytics and interface
+## 2026-11-23 — V2 audit and source-evidence engine
 
-- Implemented all ten product phases through deployment preparation; no database required for read-only snapshots.
-- Built public-only GitHub transport, runtime schemas, bounded aggregation, transparent analytics, source warnings, maintenance evidence and safe file access.
-- Built landing page, responsive workspace, all six dashboard sections, comparison, shareable URLs, local exports and methodology page.
-- First complete quality gate passed: lint, strict typecheck, 77 unit/integration/component tests and Next.js production build.
-- Browser verification uses installed Microsoft Edge through Playwright, with desktop and mobile Chromium viewports.
-- Browser review corrected ambiguous test alert selectors (Next.js also owns an alert), kept scroll-reveal content visible, and fixed a Tailwind layer interaction that overrode primary-link text contrast. The final suite passes with those fixes.
-- Added binary/UTF-8 safeguards and file-only maintenance checks during final review, with regression tests.
-- Vercel CLI, project link and local authentication are absent; no production deployment is claimed.
+- Preserved the 41-commit V1 history and started `feat/change-impact-lab` from verified remote `main` (`916a316`).
+- Completed the evidence-based audit in `V2_AUDIT.md` and built the TypeScript AST import-path engine (`src/lib/impact/*`).
 
-## Final local verification
+## 2026-11-22 — V1 Repository inspection, build & delivery
 
-- `npm run lint`: passed with zero warnings.
-- `npm run typecheck`: passed with strict TypeScript and unchecked-index protection.
-- `npm run test:coverage`: 81 tests passed across eight unit, integration and component suites. Data-layer coverage: 91.26% lines, 91.11% statements, 83.02% branches and 91.37% functions. Browser-only download helpers are exercised by Playwright rather than included in unit coverage.
-- `npm run build`: passed; landing, methodology, icon and social image are pre-rendered, and repository/comparison/API routes are available.
-- `npm run test:e2e`: 13 passed, one intentionally skipped duplicate mobile documentation screenshot case. Desktop and mobile journeys, folder/file access, documentation, reports, comparison, rate-limit recovery, partial/empty states, reduced motion, keyboard tabs, horizontal overflow and axe checks passed. No browser page errors occurred in the full repository journey.
-- `npm run format:check` and `git diff --check`: passed.
-- `npm run smoke`: passed against real `octocat/Hello-World` data at `2026-11-22T06:13:46.259Z` (11:43 IST). GitHub returned public metadata, 4,038 stars, an empty 90-day commit sample and zero upstream warnings. This is an observed snapshot, not a guaranteed current count. Checked landing response, security headers, invalid-host rejection, provenance, scope and absence of transport headers/token configuration from the payload.
-- Screenshots in `docs/screenshots` were generated from the final production build and visually inspected. Dashboard and comparison data are explicitly labeled deterministic test fixtures; production has no fixture mode.
-- Dependency installation reported zero audited vulnerabilities. This is an installation-time result, not a permanent security guarantee.
-- An executor approval-review usage limit interrupted the first server launch; after the user's continuation, the same approved action succeeded and the live smoke check completed.
-
-## Delivery status
-
-- The implementation was delivered in 40 meaningful conventional commits before this documentation-only handoff update. No empty commits, force pushes, history rewrites, secrets or repository-setting changes were used.
-- Verified remote: `https://github.com/gupta-srishtii/DevLens.git`. Fast-forwarded local `main` and pushed both `main` and `feat/devlens-platform`. GitHub returned identical source SHA `f5a620e683a5e7924a0b83fd8ce7e7e164e1394e` for both branches; the working tree was clean. GitHub confirms `main` as the default branch and the Quality workflow as active.
-- The initial pushes did not create an observable workflow run, so the existing workflow was explicitly dispatched on `main` using the available Git credential in memory. No credential was printed or stored in a project file.
-- Independent Linux verification passed in [GitHub Actions run 44993026837](https://github.com/gupta-srishtii/DevLens/actions/runs/44993026837), testing source revision `f5a620e`: clean `npm ci`, formatting, lint, strict types, 81 tests, optimized build, coverage, Chromium installation, desktop/mobile end-to-end and axe checks, and report-artifact upload all succeeded. This handoff update changes documentation only.
-- Local production preview was stopped after the live API check; run `npm.cmd run dev` to start a development session.
-- No Vercel account/project authorization is available. Deployment configuration and instructions are ready; production hosting remains an external account step.
-- Product scope limits remain explicit: public repositories only, bounded historical samples, root-only policy heuristics, no dependency-version/security analysis, no persistent accounts, and a best-effort per-process abuse guard. Add edge/distributed rate limiting for a high-traffic public launch.
+- Implemented all ten V1 product phases, verified 81 Vitest tests, 13 Playwright E2E journeys, live `octocat/Hello-World` smoke check, and remote GitHub Actions CI run `44993026837`.

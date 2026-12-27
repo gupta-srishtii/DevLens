@@ -16,6 +16,7 @@ import type { FileResult } from "@/lib/github/files";
 import { Panel, EmptyState, ScopeNote } from "./ui/panel";
 import { Button } from "./ui/button";
 import { safeGithubUrl } from "@/lib/utils";
+import { CodeViewer } from "./workspace/code-viewer";
 
 function sortFiles(files: FileEntry[]) {
   return [...files].sort(
@@ -268,11 +269,7 @@ export function FileExplorer({ analysis }: { analysis: Analysis }) {
             </div>
           ) : preview?.kind === "file" ? (
             <>
-              <div className="code-preview">
-                <pre>
-                  <code>{preview.text || "(Empty file)"}</code>
-                </pre>
-              </div>
+              <CodeViewer path={preview.path} text={preview.text || "(Empty file)"} />
               <a
                 className="file-github-link"
                 href={safeGithubUrl(preview.htmlUrl)}

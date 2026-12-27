@@ -1,33 +1,45 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./workbench.css";
+import "./impact.css";
+import "./developer-ui.css";
 import { MotionProvider } from "@/components/motion-provider";
+import { ThemeProvider } from "@/components/theme-provider";
 
 export const metadata: Metadata = {
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_SITE_URL ||
       (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000"),
   ),
-  title: { default: "DevLens — See beyond the code", template: "%s · DevLens" },
+  title: {
+    default: "DevLens — Understand any codebase. Maintain every repository.",
+    template: "%s · DevLens",
+  },
   description:
-    "Understand any public GitHub repository. Explore code, activity, contributors, and transparent health signals in one thoughtful workspace.",
+    "Developer-first codebase intelligence, architecture diagrams, Repo Revival diagnostics, and Push Guardian continuous monitoring.",
   openGraph: {
-    title: "DevLens — See beyond the code",
-    description: "Public GitHub repository intelligence with transparent analytics.",
+    title: "DevLens — Understand any codebase. Maintain every repository.",
+    description:
+      "Public repository intelligence without login, plus authenticated Repo Revival and Push Guardian.",
     type: "website",
   },
-  twitter: { card: "summary_large_image", title: "DevLens — See beyond the code" },
+  twitter: {
+    card: "summary_large_image",
+    title: "DevLens — Understand any codebase. Maintain every repository.",
+  },
 };
-export const viewport: Viewport = { themeColor: "#080e1a", colorScheme: "dark" };
+export const viewport: Viewport = { themeColor: "#0b0e14", colorScheme: "dark light" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
+    <html lang="en" data-theme="dark">
       <body>
         <a href="#main" className="skip-link">
           Skip to content
         </a>
-        <MotionProvider>{children}</MotionProvider>
+        <ThemeProvider>
+          <MotionProvider>{children}</MotionProvider>
+        </ThemeProvider>
       </body>
     </html>
   );
