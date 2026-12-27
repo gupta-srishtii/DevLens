@@ -10,10 +10,21 @@
 
 ## Environment
 
-| Variable               | Required | Purpose                                                                                   |
-| ---------------------- | -------- | ----------------------------------------------------------------------------------------- |
-| `GITHUB_TOKEN`         | No       | Server-only GitHub read-only token; public access works without it, with lower API limits |
-| `NEXT_PUBLIC_SITE_URL` | No       | Canonical public origin, e.g. `https://devlens.example.com`; omit for local development   |
+| Variable                                            | Required            | Purpose                                                                         |
+| --------------------------------------------------- | ------------------- | ------------------------------------------------------------------------------- |
+| `GITHUB_TOKEN`                                      | No                  | Server-only GitHub read-only token for higher public API rate limits            |
+| `NEXT_PUBLIC_SITE_URL`                              | No                  | Canonical public origin, e.g. `https://devlens.example.com`; omit for local dev |
+| `DEVLENS_SESSION_SECRET`                            | For Auth in prod    | 32+ byte secret for AES-256-GCM encrypted `HttpOnly` session cookies            |
+| `GITHUB_APP_ID` / `GITHUB_APP_SLUG`                 | For Auth/Guardian   | GitHub App identifiers (see `docs/GITHUB_APP_SETUP.md`)                         |
+| `GITHUB_APP_CLIENT_ID` / `GITHUB_APP_CLIENT_SECRET` | For Auth            | GitHub App OAuth PKCE credentials                                               |
+| `GITHUB_APP_PRIVATE_KEY`                            | For Guardian Checks | PEM private key for signing GitHub App installation tokens                      |
+| `GITHUB_WEBHOOK_SECRET`                             | For Webhooks        | HMAC-SHA256 secret verifying `/api/webhooks/github`                             |
+| `DEVLENS_AI_PROVIDER` / `DEVLENS_AI_API_KEY`        | No                  | Optional server-side AI explanation provider & key                              |
+
+## Persistence & Worker Requirements
+
+- By default, Push Guardian rules, webhook delivery deduplication IDs, scan history, and Repo Revival baselines are written to `DEVLENS_DATA_DIR` (defaults to `.devlens-data/` locally or `/tmp/devlens-data` on Vercel).
+- Because `/tmp` on serverless hosts is ephemeral per instance, multi-instance production deployments should replace the JSON store adapter in `src/lib/storage/store.ts` with PostgreSQL and a Redis/queue worker before relying on durable cross-instance webhook history.
 
 Use a fine-grained token restricted to public resources with read-only metadata and contents access. Never use `NEXT_PUBLIC_GITHUB_TOKEN`, commit a token, or place it in a URL. DevLens explicitly refuses metadata marked private even if a token could access it. The proxy and report schemas strip upstream fields that are not needed.
 

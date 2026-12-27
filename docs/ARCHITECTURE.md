@@ -1,78 +1,61 @@
-# Architecture
+# DevLens V2 Architecture
 
-DevLens is a read-only Next.js App Router application. No database is necessary: analyses are bounded snapshots of public GitHub resources, and reports are generated from the loaded snapshot in the browser.
+DevLens is a full-stack Next.js App Router codebase intelligence, repository diagnostic, and continuous maintenance platform. Public repository analysis requires no login; private repository inspection and Push Guardian require explicit GitHub authentication and repository installation verification.
 
-## Request flow
+## High-Level System Architecture
 
 ```mermaid
-flowchart LR
-  A[Repository input] --> B[Shared Zod validation]
-  B --> C[Shareable repository route]
-  C --> D[Analysis API]
-  D --> E[Public repository check]
-  E --> F[Server-only REST client]
-  F --> G[GitHub REST API]
-  G --> H[Runtime response schemas]
-  H --> I[Analytics and checklist]
-  I --> J[Snapshot with scope and warnings]
-  J --> K[Dashboard or comparison]
-  K --> L[Local Markdown and JSON exports]
+flowchart TB
+  Browser["Developer Browser (Workspace UI, React Flow, Mermaid)"]
+  subgraph NextServer["Next.js App Router Server (server-only boundaries)"]
+    PublicAPI["Public APIs: /api/analyze, /api/files, /api/intelligence, /api/revival, /api/download"]
+    AuthAPI["Auth APIs: /api/auth/github, /api/auth/callback, /api/auth/session, /api/auth/disconnect"]
+    GuardianAPI["Guardian APIs: /api/guardian/repos, /api/webhooks/github"]
+    Engine["Core Engines: Discovery, AST & Symbol Analyzer, Architecture & Diagram Builder, Repo Revival, AI Explainer"]
+    Security["Security Layer: Zod Validation, Session Encryption (AES-256-GCM), CSRF, Rate Limiter, Public/Private Access Guard"]
+    Store["Persistence Store: Monitored Repos, Webhook Dedupe, Scan History, Before/After Snapshots"]
+  end
+  GitHub["GitHub REST & App APIs (api.github.com)"]
+  AI["Optional External AI Provider (Server-only, opt-in for private code)"]
+
+  Browser --> PublicAPI
+  Browser --> AuthAPI
+  Browser --> GuardianAPI
+  PublicAPI --> Security
+  AuthAPI --> Security
+  GuardianAPI --> Security
+  Security --> Engine
+  Security --> Store
+  Engine --> GitHub
+  Engine -.->|"Only if configured & consented"| AI
 ```
 
-## Module boundaries
+## Module Boundaries
 
-| Location                    | Responsibility                                                                                  |
-| --------------------------- | ----------------------------------------------------------------------------------------------- |
-| `src/app`                   | Routes, metadata, layouts, error/loading boundaries and API handlers                            |
-| `src/components/ui`         | Locally owned shadcn-style Radix/CVA primitives                                                 |
-| `src/components`            | Presentation panels and interactions, grouped by capability                                     |
-| `src/hooks/use-analysis.ts` | Abortable client loading, error and retry state                                                 |
-| `src/lib/repository.ts`     | Repository and file-path validation, shared with the client                                     |
-| `src/lib/github/schemas.ts` | Zod validation for upstream data; strips unknown fields                                         |
-| `src/lib/github/client.ts`  | Fixed-origin transport, server-only credential handling, timeouts, cache policy and safe errors |
-| `src/lib/github/analyze.ts` | Public-only checks, bounded orchestration and partial snapshot assembly                         |
-| `src/lib/github/files.ts`   | On-demand directories and text previews                                                         |
-| `src/lib/analytics.ts`      | Pure byte composition, commit grouping, medians, README and file-marker heuristics              |
-| `src/lib/health.ts`         | Explainable weighted maintenance checklist                                                      |
-| `src/lib/reports.ts`        | Portable snapshot exports; no additional external calls                                         |
+| Directory / Module          | Responsibility                                                                                                                                               |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/app/`                  | Pages (`/`, `/repo/[owner]/[repo]`, `/compare`, `/health`, `/guardian`, `/auth`, `/methodology`) and API route handlers                                      |
+| `src/components/workspace/` | 3-pane resizable repository intelligence workspace, file tree, syntax-highlighted code preview, keyboard shortcuts                                           |
+| `src/components/diagrams/`  | React Flow interactive architecture/dependency graphs and Mermaid flowchart/sequence viewers with export                                                     |
+| `src/components/revival/`   | Repo Revival diagnostics, severity filters, suggested patch viewer, before/after comparison                                                                  |
+| `src/components/guardian/`  | Push Guardian connected repos, alerts, PR check summaries, historical scan timeline                                                                          |
+| `src/lib/github/`           | Fixed-origin GitHub REST client (`client.ts`), schemas (`schemas.ts`), V1 snapshot analyzer (`analyze.ts`), file browser (`files.ts`), branch/ZIP helpers    |
+| `src/lib/intelligence/`     | Multi-step repository discovery, AST symbol/import/export analysis (TS/JS + Python/config parsers), architecture detector, diagram generator, file explainer |
+| `src/lib/ai/`               | Provider-independent, Zod-validated AI explanation engine with strict file/line evidence verification and deterministic fallback                             |
+| `src/lib/auth/`             | GitHub App / OAuth PKCE & state validation, encrypted HttpOnly cookies, user + installation permission verification, CSRF checks                             |
+| `src/lib/revival/`          | Evidence-based diagnostic rules, manifest/lockfile/vulnerability analyzer, reproducible category scoring, patch suggestions                                  |
+| `src/lib/guardian/`         | Webhook HMAC-SHA256 verification, delivery deduplication, changed-file safe static analyzer, secret detector, GitHub Check Run client                        |
+| `src/lib/storage/`          | File-backed JSON store (with clean adapter interface for Postgres/Redis in multi-instance production)                                                        |
 
-Type-only imports keep server implementation details out of client bundles. `server-only` guards transport and API helpers. React Markdown is loaded when the Docs panel opens. There are no production fixtures, hidden demo fallbacks or test bypass routes.
+## Security & Trust Boundaries
 
-## External data budget
+1. **Public vs. Private Isolation:** Public endpoints reject `repository.private === true` unless called with a verified user session whose GitHub identity AND DevLens installation both grant access to that exact repository.
+2. **Credential Protection:** OAuth tokens and GitHub App private keys never enter client bundles, `localStorage`, URLs, logs, or exported reports. Session cookies are `HttpOnly`, `SameSite=Lax`, `Secure` (in production), and AES-256-GCM encrypted.
+3. **No Arbitrary Execution:** Repository files, scripts, `package.json` hooks, or `tsconfig` extensions are never executed on the DevLens server. AST parsing uses memory-only compiler hosts.
+4. **AI Privacy & Grounding:** Private repository code is blocked from external AI calls unless the user explicitly enables AI explanations for that session/request. LLM outputs are validated against discovered files/symbols before rendering.
+5. **Webhook Integrity:** Incoming GitHub webhooks require valid `X-Hub-Signature-256` HMAC signatures, unique `X-GitHub-Delivery` IDs (replay prevention), and active monitoring opt-in for the target repository.
 
-An uncached analysis makes nine calls: repository metadata, languages, commits, contributors, issue sample, pull-request sample, root files, README and workflows. Metadata must succeed and describe a public repository. Secondary resources run in groups of at most three. Each request times out after 12 seconds; worst-case sequential orchestration can approach 48 seconds. Analysis functions are configured for 60 seconds.
+## Data & Persistence Model
 
-Next.js fetch caching revalidates upstream responses after 300 seconds. API responses use private browser caching for 60 seconds. No personal authentication state is sent by browsers. Snapshots are assembled from separate cache entries and are not consistent at one commit SHA. On-demand folder/file reads may be newer than the overview. A token change invalidates fetch keys because request headers participate in caching.
-
-Data volumes stay bounded: 100 commits, 30 contributors, 100 issue/PR records, 100 PRs, and GitHub's 1,000-entry directory cap. We intentionally do not crawl an entire repository or exhaustively paginate its history. This keeps latency and API usage predictable. The UI and reports state these limits.
-
-## Failure semantics
-
-- Metadata failure fails the analysis with a structured, safe error.
-- Confirmed missing resources and empty repositories do not generate a warning for every absent section.
-- Other optional failures preserve successful sections and add visible warnings.
-- Health signals with failed sources are unknown; their weights leave the assessed denominator.
-- Null means unavailable or absent; an empty list means a successful empty response. The UI avoids converting null to a metric of zero.
-- Rate-limit responses carry a retry timestamp and `Retry-After`. No automatic retry loop hammers GitHub.
-- Repository redirects ask the user for the current canonical name; credentials are never forwarded through redirects.
-
-## Client interactions
-
-Routes carry normalized repository identities. Comparison query parameters reproduce both inputs. Tabs use Radix keyboard semantics and Motion indicators. File expansion fetches directories only when requested, aborts on unmount, and guards against stale file-preview responses. List filters operate only on loaded samples. JSON and Markdown exports download locally, with no analytics database or upload.
-
-## Design system
-
-The interface uses midnight backgrounds (`#080e1a`), layered navy surfaces, cyan (`#72e4dc`) emphasis, and restrained violet accents. CSS is split between shared/landing styles and workbench panel styles. Tailwind utilities supplement component classes. System fonts avoid build-time network dependencies. The brand and repository map are original SVG/CSS compositions.
-
-The tab indicator takes conceptual inspiration from [21st.dev animated tabs](https://dev.21st.dev/@kuratlielia/components/tabs); implementation is locally owned and uses Radix for semantics. UI primitives follow [shadcn's manual installation model](https://ui.shadcn.com/docs/installation/manual). No unreviewed registry scripts run during setup.
-
-Motion respects the user preference through MotionConfig, explicit reduced-motion hooks, and CSS. Content remains visible before reveal transitions. Recharts includes a daily data table; charts never provide the only way to read the values.
-
-## Tradeoffs and extensions
-
-- The per-process request guard is best effort, not a distributed quota. Add Vercel Firewall rules or a shared rate limiter for a widely exposed deployment.
-- No persistent accounts, saved reports, private repositories, organization-wide indexing, dependency version detection, security scanning, or AI code summaries.
-- Root-only policy checks miss organization defaults and nested documents. Workflow presence does not establish successful CI.
-- For exhaustive historical analytics, introduce asynchronous jobs, pagination, durable snapshots and explicit freshness semantics before adding a database.
-
-Primary references: [Next.js installation](https://nextjs.org/docs/app/getting-started/installation), [GitHub contents API](https://docs.github.com/en/rest/repos/contents), [GitHub rate limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api).
+- **Local / Single-Instance Default:** Local encrypted/JSON persistence under `DEVLENS_DATA_DIR` (defaults to `.devlens-data/` outside Git) stores monitored repository configurations, webhook delivery IDs, scan history, and Repo Revival baselines so the app works without paid infrastructure.
+- **Multi-Instance Production:** Documented adapter boundary for PostgreSQL + Redis/worker queue when scaling across serverless instances.

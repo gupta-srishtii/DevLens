@@ -16,11 +16,15 @@
 
 ## Test layers
 
-Validation tests cover normalized GitHub URLs, `.git` suffixes, hostile hosts, nested paths, credentials, query/fragment rejection and traversal attempts. Analytical tests cover byte percentages, UTC grouping, medians, README heuristics, file markers, unknown weights and archived-project handling.
+V1 and V2 unit/integration suites cover:
 
-Transport tests replace `fetch` and verify fixed origin, server-only headers, safe errors, pending statistics, rate limits, timeouts/network failures and malformed responses. Integration tests use API-shaped GitHub responses across the real assembly and route handlers, checking private-repository rejection, partial failures, missing README, empty repositories, binary files and oversized previews.
+- Repository/branch/file-path validation, hostile hosts, traversal rejection, and schema stripping.
+- Language composition, UTC commit grouping, medians, README heuristics, and explainable health weights.
+- Multi-ecosystem Repo Intelligence fixtures (`tests/intelligence.test.ts`): Next.js App Router, React + Vite circular imports, Node.js Express backend, Python FastAPI + unsupported Rust files, missing README, malformed `package.json`, and full-stack demo.
+- Security, isolation, Repo Revival & Push Guardian (`tests/security-revival-guardian.test.ts`): AES-256-GCM token encryption & tamper detection, unauthenticated private repo rejection, cross-user monitored-repo isolation, private-AI consent blocking, broken import/advisory/secret diagnostics, HMAC-SHA256 webhook signature verification, and delivery ID replay rejection.
+- Transport & API contracts (`tests/github.test.ts`, `tests/integration.test.ts`, `tests/impact-api.test.ts`).
 
-React tests exercise input feedback, navigation, filtering, unavailable data, signal evidence and Markdown sanitization. Playwright tests intercept only DevLens's browser API routes; they do not modify production code or enable a fixture mode. They cover the full repository flow, expanded folders, text previews, README rendering, issue filters, report downloads, shareable comparison, retry recovery, partial and empty states, keyboard tabs, reduced motion, overflow checks and axe accessibility scans.
+React tests exercise input feedback, navigation, filtering, unavailable data, signal evidence and Markdown sanitization. Playwright tests intercept only DevLens's browser API routes; they do not modify production code or enable a fixture mode. They cover the landing page, theme toggle, full repository flow, expanded folders, text previews, README rendering, `/demo` React Flow & Mermaid tabs, `/health`, `/guardian`, `/auth`, comparison, retry recovery, partial/empty states, keyboard tabs, horizontal overflow, and axe accessibility scans.
 
 Browser projects use a 1440×1000 desktop viewport and an iPhone-sized touch viewport running Chromium. These are not claims of Safari or real-device testing. On this Windows machine tests use installed Microsoft Edge; Linux CI downloads Playwright Chromium. Trace and failure screenshots are retained under ignored report directories. The mobile screenshot-only documentation case is intentionally skipped, since documentation images use desktop dimensions.
 
