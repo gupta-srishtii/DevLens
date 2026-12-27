@@ -2,18 +2,39 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Bell,
   BookOpen,
   Github,
   GitCompareArrows,
   LayoutDashboard,
+  Lock,
   Menu,
-  X,
+  Moon,
   ScanLine,
+  Sun,
+  Wrench,
+  X,
 } from "lucide-react";
 import { useState } from "react";
 import { Brand } from "./brand";
 import { Button } from "./ui/button";
 import { motion } from "motion/react";
+import { useTheme } from "./theme-provider";
+
+function ThemeToggle() {
+  const { theme, toggle } = useTheme();
+  return (
+    <button
+      type="button"
+      className="theme-toggle-btn"
+      onClick={toggle}
+      aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+    >
+      {theme === "dark" ? <Sun size={14} /> : <Moon size={14} />}
+      <span>{theme === "dark" ? "Light" : "Dark"}</span>
+    </button>
+  );
+}
 
 export function Header() {
   const [open, setOpen] = useState(false);
@@ -29,14 +50,24 @@ export function Header() {
           <Link href="/#explore" onClick={() => setOpen(false)}>
             Explore
           </Link>
+          <Link href="/demo" onClick={() => setOpen(false)}>
+            Demo
+          </Link>
+          <Link href="/health" onClick={() => setOpen(false)}>
+            Repo Revival
+          </Link>
+          <Link href="/guardian" onClick={() => setOpen(false)}>
+            Push Guardian
+          </Link>
           <Link href="/compare" onClick={() => setOpen(false)}>
             Compare
           </Link>
-          <Link href="/methodology" onClick={() => setOpen(false)}>
-            Our methodology
+          <Link href="/auth" onClick={() => setOpen(false)}>
+            GitHub Auth
           </Link>
         </nav>
         <div className="header-actions">
+          <ThemeToggle />
           <a
             className="github-link"
             href="https://github.com/gupta-srishtii/DevLens"
@@ -44,7 +75,7 @@ export function Header() {
             rel="noreferrer"
           >
             <Github size={17} />
-            Star on GitHub
+            GitHub
           </a>
           <Button
             variant="ghost"
@@ -75,12 +106,19 @@ export function AppShell({
   const links = [
     { href: "/", label: "Explore repositories", icon: <ScanLine size={18} /> },
     {
-      href: repository ? `/repo/${repository}` : "/#explore",
-      label: "Repository overview",
+      href: repository ? `/repo/${repository}` : "/demo",
+      label: "Repo Intelligence",
       icon: <LayoutDashboard size={18} />,
     },
+    {
+      href: repository ? `/health?repo=${encodeURIComponent(repository)}` : "/health",
+      label: "Repo Revival",
+      icon: <Wrench size={18} />,
+    },
+    { href: "/guardian", label: "Push Guardian", icon: <Bell size={18} /> },
     { href: "/compare", label: "Compare repositories", icon: <GitCompareArrows size={18} /> },
     { href: "/methodology", label: "Methodology", icon: <BookOpen size={18} /> },
+    { href: "/auth", label: "GitHub Connection", icon: <Lock size={18} /> },
   ];
   return (
     <div className="app-shell">
@@ -89,7 +127,9 @@ export function AppShell({
         <p className="sidebar-label">WORKSPACE</p>
         <nav aria-label="Workspace navigation" id="workspace-navigation">
           {links.map((link) => {
-            const active = path === link.href;
+            const active =
+              path === link.href.split("?")[0] ||
+              (path.startsWith("/repo/") && link.label === "Repo Intelligence");
             return (
               <Link
                 key={link.label}
@@ -106,19 +146,23 @@ export function AppShell({
           })}
         </nav>
         <div className="sidebar-bottom">
+          <div style={{ marginBottom: 12 }}>
+            <ThemeToggle />
+          </div>
           <div className="source-card">
             <Github size={19} />
-            <strong>Built on open source.</strong>
+            <strong>Developer-first intelligence.</strong>
             <p>
-              Real GitHub data.
-              <br />A little more perspective.
+              Source-backed diagrams.
+              <br />
+              Verified diagnostics.
             </p>
             <a href="https://github.com/gupta-srishtii/DevLens" target="_blank" rel="noreferrer">
               View the source
             </a>
           </div>
           <span className="sidebar-version">
-            DevLens <span>v1.0</span>
+            DevLens <span>v2.0</span>
           </span>
         </div>
       </aside>
@@ -137,18 +181,31 @@ export function AppShell({
           </Button>
           <span className="breadcrumb">
             Workspace <span>/</span>{" "}
-            <strong>{repository ?? (path === "/compare" ? "Compare" : "Methodology")}</strong>
+            <strong>
+              {repository ??
+                (path.startsWith("/health")
+                  ? "Repo Revival"
+                  : path.startsWith("/guardian")
+                    ? "Push Guardian"
+                    : path.startsWith("/auth")
+                      ? "GitHub Connection"
+                      : path === "/compare"
+                        ? "Compare"
+                        : path === "/demo"
+                          ? "Demo"
+                          : "Methodology")}
+            </strong>
           </span>
           <span className="topbar-note">
             <Github size={15} />
-            Public repository intelligence
+            Understand any codebase
           </span>
         </header>
         <main id="main" className="workspace-content">
           {children}
         </main>
         <footer className="app-footer">
-          <span>A little more clarity. A lot less digging.</span>
+          <span>Understand any codebase. Maintain every repository.</span>
           <Link href="/methodology">Data & methodology</Link>
         </footer>
       </div>

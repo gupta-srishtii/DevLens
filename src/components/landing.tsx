@@ -1,48 +1,25 @@
 import Link from "next/link";
 import {
   Activity,
+  Bell,
   Braces,
   Check,
   FileSearch,
   GitCompareArrows,
   Github,
   Layers3,
+  Lock,
+  Play,
   ScanLine,
-  ShieldCheck,
+  Wrench,
 } from "lucide-react";
 import { Header } from "./navigation";
 import { RepoInput } from "./repo-input";
 import { Reveal } from "./reveal";
-import { LandingMap } from "./landing-map";
+import { ArchitecturePreview } from "./workspace/architecture-preview";
 import { Brand } from "./brand";
 import { Button } from "./ui/button";
 
-const features = [
-  {
-    icon: <Layers3 />,
-    tag: "THE CODE",
-    title: "Find your bearings.",
-    description:
-      "Explore the languages, technology clues, file structure, and documentation that make a repository what it is.",
-    detail: "Language breakdown · File explorer · README insights",
-  },
-  {
-    icon: <Activity />,
-    tag: "THE MOMENTUM",
-    title: "Read between the commits.",
-    description:
-      "See recent development, meet the contributors, and understand how issues and pull requests move through the project.",
-    detail: "Commit activity · Contributors · Collaboration",
-  },
-  {
-    icon: <ShieldCheck />,
-    tag: "THE CONTEXT",
-    title: "Signals you can question.",
-    description:
-      "An explainable maintenance checklist. Every indicator has a source, every score has a reason, every sample has a label.",
-    detail: "Transparent methodology · Portable reports",
-  },
-];
 export function Landing() {
   return (
     <>
@@ -51,102 +28,151 @@ export function Landing() {
         <section className="hero section-wrap" id="explore">
           <Reveal className="hero-copy">
             <div className="hero-eyebrow">
-              <span className="eyebrow-line" /> REPOSITORY INTELLIGENCE, RECONSIDERED
+              <span className="eyebrow-line" /> CODEBASE INTELLIGENCE & MAINTENANCE
             </div>
             <h1>
-              See beyond
+              Understand any codebase.
               <br />
-              the{" "}
               <span className="hero-code-word">
-                code<span className="cyan-period">.</span>
+                Maintain every repository<span className="cyan-period">.</span>
               </span>
             </h1>
             <p className="hero-description">
-              Every repository has a story.
-              <br />
-              Understand its code, its people, and its momentum —<br className="desktop-break" />{" "}
-              before your next deep dive.
+              Paste a public GitHub URL to inspect interactive architecture diagrams, dependency
+              graphs, and source-backed file explanations — or connect your GitHub account for
+              private Repo Revival diagnostics and Push Guardian monitoring.
             </p>
+            <div className="impact-hero-actions">
+              <Button asChild>
+                <Link href="/demo">
+                  <Play />
+                  Interactive demo
+                </Link>
+              </Button>
+              <Button variant="outline" asChild>
+                <Link href="/auth">
+                  <Lock />
+                  Connect GitHub
+                </Link>
+              </Button>
+            </div>
             <div className="hero-tags">
               <span>
                 <Check size={14} />
-                Public repositories
+                Public analysis without login
               </span>
               <span>
                 <Check size={14} />
-                No sign-in needed
+                React Flow & Mermaid diagrams
               </span>
               <span>
                 <Check size={14} />
-                Real GitHub data
+                Evidence-backed diagnostics
               </span>
             </div>
           </Reveal>
-          <Reveal className="hero-visual" delay={0.15}>
-            <LandingMap />
+
+          <Reveal className="hero-visual" delay={0.12}>
+            <ArchitecturePreview />
           </Reveal>
-          <Reveal className="hero-search" delay={0.2}>
+
+          <Reveal className="hero-search" delay={0.18}>
             <div className="search-heading">
               <ScanLine size={16} />
-              <span>Start with a repository. Leave with perspective.</span>
+              <span>Analyze any public GitHub repository by URL or owner/name:</span>
             </div>
             <RepoInput />
             <div className="try-repos">
-              <span>TAKE A LOOK AT</span>
+              <span>TRY WITH</span>
               <Link href="/repo/vercel/next.js">vercel / next.js</Link>
               <Link href="/repo/facebook/react">facebook / react</Link>
               <Link href="/repo/oven-sh/bun">oven-sh / bun</Link>
             </div>
           </Reveal>
         </section>
+
         <div className="landing-divider section-wrap">
-          <span>LESS TAB SWITCHING. MORE UNDERSTANDING.</span>
+          <span>TWO WORKFLOWS. ONE DEVELOPER WORKSPACE.</span>
           <div />
           <Braces size={20} />
         </div>
+
         <section className="section-wrap features-section">
           <Reveal className="section-intro">
-            <p className="eyebrow">FROM FIRST LOOK TO DEEP DIVE</p>
+            <p className="eyebrow">CORE PLATFORM CAPABILITIES</p>
             <h2>
-              The context your
+              Built for reading code
               <br />
-              next decision deserves.
+              and keeping it healthy.
             </h2>
-            <p>
-              Choosing a dependency? Exploring a codebase?
-              <br />
-              Get a thoughtful first look, all in one place.
-            </p>
           </Reveal>
-          <div className="feature-grid">
-            {features.map((feature, index) => (
-              <Reveal key={feature.tag} delay={index * 0.08}>
-                <article className="feature-card">
-                  <div className="feature-icon">{feature.icon}</div>
-                  <p className="eyebrow">{feature.tag}</p>
-                  <h3>{feature.title}</h3>
-                  <p>{feature.description}</p>
-                  <div className="feature-detail">{feature.detail}</div>
-                </article>
-              </Reveal>
-            ))}
+
+          <div className="dev-pillars">
+            <article className="dev-pillar-card">
+              <div className="feature-icon">
+                <Layers3 />
+              </div>
+              <p className="eyebrow">PILLAR 01 · PUBLIC WITHOUT LOGIN</p>
+              <h3>Repo Intelligence</h3>
+              <p>
+                Discover frameworks, manifests, entry points, API routes, and module dependencies.
+                Explore interactive React Flow graphs, Mermaid execution & sequence flowcharts,
+                syntax-highlighted previews, and beginner + technical explanations grounded in real
+                line references.
+              </p>
+              <div className="dev-pillar-links">
+                <Button size="sm" variant="outline" asChild>
+                  <Link href="/demo">Explore workspace demo</Link>
+                </Button>
+                <Button size="sm" variant="ghost" asChild>
+                  <Link href="/compare">Compare repositories</Link>
+                </Button>
+              </div>
+            </article>
+
+            <article className="dev-pillar-card">
+              <div className="feature-icon">
+                <Wrench />
+              </div>
+              <p className="eyebrow">PILLAR 02 · PUBLIC & AUTHORIZED PRIVATE REPOS</p>
+              <h3>Repo Revival & Push Guardian</h3>
+              <p>
+                Connect your GitHub account with minimum permissions to diagnose broken imports,
+                missing or vulnerable dependencies, missing tests, and secret leaks. Enable Push
+                Guardian webhooks to scan new pushes and pull requests automatically.
+              </p>
+              <div className="dev-pillar-links">
+                <Button size="sm" variant="outline" asChild>
+                  <Link href="/health">Open Repo Revival</Link>
+                </Button>
+                <Button size="sm" variant="ghost" asChild>
+                  <Link href="/guardian">
+                    <Bell size={14} />
+                    Push Guardian
+                  </Link>
+                </Button>
+              </div>
+            </article>
           </div>
         </section>
+
         <section className="section-wrap workflow-section">
           <Reveal className="workflow-copy">
-            <span className="eyebrow">A SMALLER WORKFLOW</span>
+            <span className="eyebrow">TRANSPARENT BY DESIGN</span>
             <h2>
-              One link.
-              <br />A clearer picture.
+              Every diagram and score
+              <br />
+              cites its source.
             </h2>
             <p>
-              Paste a public GitHub URL. We bring the important pieces together, with the details to
-              back them up.
+              No fabricated AI claims, no unverified security badges, and no silent repository
+              edits. All diagnostics, flowcharts, and reports state their exact scope and
+              confidence.
             </p>
             <Button asChild variant="outline">
               <Link href="/methodology">
                 <FileSearch />
-                See how we measure
+                Inspect methodology
               </Link>
             </Button>
           </Reveal>
@@ -154,18 +180,18 @@ export function Landing() {
             {[
               {
                 icon: <Github />,
-                title: "Bring a repository",
-                text: "Any accessible public project. No account, token, or setup required to begin.",
+                title: "1. Discover & parse safely",
+                text: "Bounded AST extraction and manifest parsing in memory — repository code is never executed.",
               },
               {
-                icon: <ScanLine />,
-                title: "Follow your curiosity",
-                text: "Move from the overview into code, documentation, activity, and collaboration.",
+                icon: <Activity />,
+                title: "2. Visualize real architecture",
+                text: "Interactive React Flow graphs and Mermaid diagrams trace real routes, layers, and dependencies.",
               },
               {
                 icon: <GitCompareArrows />,
-                title: "Make an informed call",
-                text: "Compare two projects or export an analysis, complete with sources and caveats.",
+                title: "3. Diagnose & guard continuously",
+                text: "Run Repo Revival audits, compare repositories, download ZIPs, or monitor pushes via GitHub App webhooks.",
               },
             ].map((step) => (
               <Reveal key={step.title}>
@@ -180,34 +206,10 @@ export function Landing() {
             ))}
           </div>
         </section>
-        <section className="section-wrap compare-cta">
-          <Reveal>
-            <div className="cta-icon">
-              <GitCompareArrows />
-            </div>
-            <p className="eyebrow">TWO REPOSITORIES. ONE PERSPECTIVE.</p>
-            <h2>
-              Decisions look better
-              <br />
-              side by side.
-            </h2>
-            <p>
-              Compare the same signals with the same methodology.
-              <br />
-              Find the tradeoffs that matter to you.
-            </p>
-            <Button asChild>
-              <Link href="/compare">
-                <GitCompareArrows />
-                Compare repositories
-              </Link>
-            </Button>
-          </Reveal>
-        </section>
       </main>
       <footer className="landing-footer section-wrap">
         <Brand />
-        <p>Built for the curious. Powered by GitHub.</p>
+        <p>Understand any codebase. Maintain every repository.</p>
         <Link href="/methodology">Data & methodology</Link>
         <a
           href="https://github.com/gupta-srishtii/DevLens"
