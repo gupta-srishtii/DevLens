@@ -1,117 +1,153 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, FileCode2, GitBranch, ShieldCheck } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
+import { ArrowRight, Bell, Braces, GitBranch, Layers3, Wrench } from "lucide-react";
 
-const TABS = [
-  { id: "arch", label: "Architecture" },
-  { id: "flow", label: "File Flow" },
-  { id: "revival", label: "Revival & Guardian" },
+const NODES = [
+  {
+    id: "source",
+    title: "GitHub URL",
+    sub: "Public or App-auth",
+    caption: "Parses manifests, routes & AST symbols without cloning.",
+    icon: GitBranch,
+    x: 24,
+    y: 126,
+  },
+  {
+    id: "intel",
+    title: "Architecture Graph",
+    sub: "React Flow + Mermaid",
+    caption: "Interactive module layers, API flows & line-cited explanations.",
+    icon: Layers3,
+    x: 204,
+    y: 44,
+  },
+  {
+    id: "revival",
+    title: "Repo Revival",
+    sub: "7-point diagnostics",
+    caption: "Finds broken imports, vulnerable deps, missing tests & secrets.",
+    icon: Wrench,
+    x: 204,
+    y: 208,
+  },
+  {
+    id: "guardian",
+    title: "Push Guardian",
+    sub: "Signed webhooks",
+    caption: "Checks pushes & PRs automatically and reports GitHub Check Runs.",
+    icon: Bell,
+    x: 378,
+    y: 126,
+  },
 ] as const;
 
+type NodeId = (typeof NODES)[number]["id"];
+
 export function ArchitecturePreview() {
-  const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("arch");
+  const [active, setActive] = useState<NodeId>("intel");
+  const reduced = useReducedMotion();
+  const current = NODES.find((n) => n.id === active) ?? NODES[1];
+
+  const paths = [
+    {
+      id: "p1",
+      d: "M 142 156 C 175 156, 170 76, 204 76",
+      active: active === "source" || active === "intel",
+    },
+    {
+      id: "p2",
+      d: "M 142 156 C 175 156, 170 238, 204 238",
+      active: active === "source" || active === "revival",
+    },
+    {
+      id: "p3",
+      d: "M 332 76 C 358 76, 354 156, 378 156",
+      active: active === "intel" || active === "guardian",
+    },
+    {
+      id: "p4",
+      d: "M 332 238 C 358 238, 354 156, 378 156",
+      active: active === "revival" || active === "guardian",
+    },
+  ];
 
   return (
-    <div className="arch-preview-card" aria-label="Interactive DevLens workspace preview">
-      <div className="arch-preview-bar">
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
-          <GitBranch size={14} />
-          fixture/acme-commerce-app · Demo Preview
+    <motion.div
+      className="anim-preview"
+      initial={reduced ? false : { opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.45, ease: "easeOut" }}
+      aria-label="Animated DevLens pipeline preview"
+    >
+      <div className="anim-preview-top">
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+          <Braces size={13} />
+          LIVE PIPELINE
         </span>
-        <div className="arch-preview-tabs" role="group" aria-label="Preview view">
-          {TABS.map((t) => (
-            <button key={t.id} aria-pressed={tab === t.id} onClick={() => setTab(t.id)}>
-              {t.label}
-            </button>
-          ))}
-        </div>
+        <span className="anim-status-dot">
+          <i />
+          AST + Webhooks
+        </span>
       </div>
 
-      <div className="arch-preview-body">
-        {tab === "arch" && (
-          <>
-            <div className="arch-layer-row">
-              <div className="arch-layer-box">
-                <span>FRONTEND LAYER</span>
-                <strong>src/app/page.tsx</strong>
-                <small>Renders OrderSummary component; verified AST import.</small>
-              </div>
-              <div className="arch-layer-box">
-                <span>API LAYER</span>
-                <strong>POST /api/orders</strong>
-                <small>Calls calculateTotal() + saveOrder() service.</small>
-              </div>
-              <div className="arch-layer-box">
-                <span>CORE LIB & TESTS</span>
-                <strong>pricing.ts + pricing.test.ts</strong>
-                <small>Shared domain math backed by direct unit test edge.</small>
-              </div>
-            </div>
-            <p className="lab-small" style={{ margin: 0 }}>
-              Every layer node is built from inspected manifests, route handlers, and static AST
-              imports — never invented metrics.
-            </p>
-          </>
-        )}
+      <div className="anim-preview-stage">
+        <svg viewBox="0 0 530 310" className="anim-preview-svg" aria-hidden="true">
+          {paths.map((p, idx) => (
+            <g key={p.id}>
+              <path d={p.d} fill="none" stroke="var(--dev-border-strong)" strokeWidth="1.5" />
+              <motion.path
+                d={p.d}
+                fill="none"
+                stroke={p.active ? "var(--dev-cyan)" : "var(--dev-blue)"}
+                strokeWidth={p.active ? 2.2 : 1.4}
+                strokeLinecap="round"
+                initial={reduced ? false : { pathLength: 0, opacity: 0.3 }}
+                animate={{ pathLength: 1, opacity: p.active ? 1 : 0.45 }}
+                transition={{ duration: 0.7, delay: idx * 0.08 }}
+              />
+              {!reduced && p.active && (
+                <circle r="3.2" fill="var(--dev-cyan)">
+                  <animateMotion dur="2.2s" repeatCount="indefinite" path={p.d} />
+                </circle>
+              )}
+            </g>
+          ))}
+        </svg>
 
-        {tab === "flow" && (
-          <div style={{ display: "grid", gap: 10 }}>
-            <div className="arch-layer-box">
-              <span>SIMPLE EXPLANATION · src/lib/pricing.ts</span>
-              <strong>Shared calculation helper</strong>
-              <small>
-                Exports <code>calculateTotal</code> (L1–L3). Imported by{" "}
-                <code>OrderSummary.tsx</code>, <code>order-service.ts</code>, and{" "}
-                <code>api/orders/route.ts</code>. Covered by <code>tests/pricing.test.ts</code>.
-              </small>
-            </div>
-            <div className="arch-layer-box">
-              <span>EXECUTION TRACE</span>
-              <strong>page.tsx → OrderSummary.tsx → pricing.ts</strong>
-              <small>
-                Interactive React Flow & Mermaid diagrams export to .svg, .mmd, and .json.
-              </small>
-            </div>
-          </div>
-        )}
+        {NODES.map((node, index) => {
+          const Icon = node.icon;
+          const isSelected = active === node.id;
+          return (
+            <motion.button
+              key={node.id}
+              type="button"
+              onClick={() => setActive(node.id)}
+              className={`anim-node ${isSelected ? "active" : ""}`}
+              style={{ left: `${(node.x / 530) * 100}%`, top: `${(node.y / 310) * 100}%` }}
+              initial={reduced ? false : { opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.35, delay: 0.08 * index }}
+              whileHover={reduced ? undefined : { y: -2 }}
+              aria-pressed={isSelected}
+            >
+              <div className="anim-node-head">
+                <Icon size={14} />
+                <strong>{node.title}</strong>
+              </div>
+              <span>{node.sub}</span>
+            </motion.button>
+          );
+        })}
+      </div>
 
-        {tab === "revival" && (
-          <div style={{ display: "grid", gap: 10 }}>
-            <div className="arch-layer-box">
-              <span>
-                <ShieldCheck size={12} style={{ display: "inline", marginRight: 5 }} />
-                REPO REVIVAL & PUSH GUARDIAN
-              </span>
-              <strong>Evidence-backed diagnostics on every push & PR</strong>
-              <small>
-                Detects broken imports, missing/vulnerable packages, missing tests, and secret leaks
-                — with inspectable suggested fixes and signed GitHub Check Runs.
-              </small>
-            </div>
-            <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-              <Link href="/health" className="lab-source-link" style={{ marginBlock: 0 }}>
-                Open Repo Revival <ArrowRight size={13} />
-              </Link>
-              <Link href="/guardian" className="lab-source-link" style={{ marginBlock: 0 }}>
-                Open Push Guardian <ArrowRight size={13} />
-              </Link>
-            </div>
-          </div>
-        )}
-
-        <Link
-          href="/demo"
-          className="impact-preview-footer"
-          style={{ borderRadius: 6, border: "1px solid var(--dev-border)" }}
-        >
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-            <FileCode2 size={14} />
-            Explore full interactive Repo Intelligence demo
-          </span>
-          <span>LABELED FIXTURE</span>
+      <div className="anim-preview-foot">
+        <p key={current.id}>{current.caption}</p>
+        <Link href="/demo" className="anim-preview-link">
+          Open demo <ArrowRight size={13} />
         </Link>
       </div>
-    </div>
+    </motion.div>
   );
 }

@@ -85,6 +85,190 @@
   border-color: var(--dev-blue);
 }
 
+/* Clean Compact Animated Hero */
+.hero.hero-compact {
+  padding-top: 42px;
+  padding-bottom: 34px;
+  gap: 28px 36px;
+  align-items: center;
+}
+
+.hero h1.hero-title-clean {
+  font-size: clamp(38px, 3.8vw, 54px);
+  line-height: 1.07;
+  letter-spacing: -0.04em;
+  margin: 18px 0 14px;
+}
+
+.hero-sub-clean {
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--dev-muted);
+  max-width: 480px;
+  margin: 0 0 20px;
+}
+
+.hero-search-inline {
+  display: grid;
+  gap: 10px;
+}
+
+.hero-search-inline .try-repos {
+  margin-top: 2px;
+}
+
+.minimal-pillars {
+  padding-bottom: 48px;
+}
+
+.pillar-row-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--dev-cyan);
+}
+
+.pillar-row-head h2 {
+  color: var(--dev-text);
+  margin: 0 auto 0 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* Animated Pipeline Preview */
+.anim-preview {
+  border: 1px solid var(--dev-border);
+  border-radius: 12px;
+  background: var(--dev-surface);
+  overflow: hidden;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
+}
+
+.anim-preview-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--dev-border);
+  background: var(--dev-surface-2);
+  font: 11px var(--font-mono);
+  color: var(--dev-muted);
+}
+
+.anim-status-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--dev-green);
+}
+
+.anim-status-dot i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--dev-green);
+  display: inline-block;
+}
+
+.anim-preview-stage {
+  position: relative;
+  height: 310px;
+  background-image: radial-gradient(var(--dev-border) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+.anim-preview-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.anim-node {
+  position: absolute;
+  width: 136px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--dev-border-strong);
+  background: var(--dev-bg);
+  color: var(--dev-text);
+  text-align: left;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+
+.anim-node:hover {
+  border-color: var(--dev-blue);
+}
+
+.anim-node.active {
+  border-color: var(--dev-cyan);
+  background: rgba(86, 212, 221, 0.08);
+  box-shadow: 0 0 0 1px var(--dev-cyan);
+}
+
+.anim-node-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--dev-cyan);
+  margin-bottom: 4px;
+}
+
+.anim-node-head strong {
+  font-size: 12px;
+  color: var(--dev-text);
+}
+
+.anim-node span {
+  display: block;
+  font: 10px var(--font-mono);
+  color: var(--dev-muted);
+}
+
+.anim-preview-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--dev-border);
+  background: var(--dev-surface-2);
+}
+
+.anim-preview-foot p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--dev-muted);
+}
+
+.anim-preview-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: 12px var(--font-mono);
+  color: var(--dev-cyan);
+  white-space: nowrap;
+}
+
+@media (max-width: 680px) {
+  .anim-preview-stage {
+    height: 270px;
+  }
+  .anim-node {
+    width: 112px;
+    padding: 8px;
+  }
+  .anim-node-head strong {
+    font-size: 10px;
+  }
+  .anim-node span {
+    font-size: 9px;
+  }
+}
+
 /* Landing V2 Developer Hero & Architecture Preview */
 .dev-pillars {
   display: grid;
