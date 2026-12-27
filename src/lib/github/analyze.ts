@@ -21,16 +21,25 @@ import { calculateHealth } from "../health";
 import type { RepositoryRef } from "../repository";
 import type { Analysis } from "../types";
 
-export async function publicRepository(ref: RepositoryRef) {
-  const repository = await github(repoPath(ref.owner, ref.repo), repoSchema);
-  if (repository.private)
+export async function publicRepository(
+  ref: RepositoryRef,
+  options: { token?: string; allowPrivate?: boolean } = {},
+) {
+  const repository = await github(repoPath(ref.owner, ref.repo), repoSchema, {
+    token: options.token,
+  });
+  if (repository.private && !options.allowPrivate)
     throw new GitHubError("DevLens analyzes public repositories only.", 403, "PRIVATE_REPOSITORY");
   return repository;
 }
 
-export async function analyzeRepository(ref: RepositoryRef): Promise<Analysis> {
-  const repository = await publicRepository(ref);
+export async function analyzeRepository(
+  ref: RepositoryRef,
+  options: { token?: string; allowPrivate?: boolean } = {},
+): Promise<Analysis> {
+  const repository = await publicRepository(ref, options);
   const base = repoPath(ref.owner, ref.repo);
+  const token = options.token;
   const now = new Date();
   const since = new Date(now);
   since.setUTCDate(since.getUTCDate() - 89);
@@ -38,19 +47,24 @@ export async function analyzeRepository(ref: RepositoryRef): Promise<Analysis> {
   const warnings: string[] = [];
   // Three requests at a time to avoid bursts against GitHub's secondary limits.
   const [languageData, commits, contributors] = await Promise.all([
-    optionalResource("Languages", () => github(`${base}/languages`, languagesSchema), warnings),
+    optionalResource(
+      "Languages",
+      () => github(`${base}/languages`, languagesSchema, { token }),
+      warnings,
+    ),
     optionalResource(
       "Commits",
       () =>
         github(
           `${base}/commits?per_page=100&since=${encodeURIComponent(since.toISOString())}`,
           z.array(commitSchema),
+          { token },
         ),
       warnings,
     ),
     optionalResource(
       "Contributors",
-      () => github(`${base}/contributors?per_page=30`, z.array(contributorSchema)),
+      () => github(`${base}/contributors?per_page=30`, z.array(contributorSchema), { token }),
       warnings,
     ),
   ]);
@@ -61,6 +75,7 @@ export async function analyzeRepository(ref: RepositoryRef): Promise<Analysis> {
         github(
           `${base}/issues?state=all&sort=updated&direction=desc&per_page=100`,
           z.array(issueSchema),
+          { token },
         ),
       warnings,
     ),
@@ -70,20 +85,21 @@ export async function analyzeRepository(ref: RepositoryRef): Promise<Analysis> {
         github(
           `${base}/pulls?state=all&sort=updated&direction=desc&per_page=100`,
           z.array(pullSchema),
+          { token },
         ),
       warnings,
     ),
     optionalResource(
       "Root files",
-      () => github(`${base}/contents`, z.array(contentSchema)),
+      () => github(`${base}/contents`, z.array(contentSchema), { token }),
       warnings,
     ),
   ]);
   const [readmeData, workflowFiles] = await Promise.all([
-    optionalResource("README", () => github(`${base}/readme`, readmeSchema), warnings),
+    optionalResource("README", () => github(`${base}/readme`, readmeSchema, { token }), warnings),
     optionalResource(
       "Workflows",
-      () => github(`${base}/contents/.github/workflows`, z.array(contentSchema)),
+      () => github(`${base}/contents/.github/workflows`, z.array(contentSchema), { token }),
       warnings,
     ),
   ]);

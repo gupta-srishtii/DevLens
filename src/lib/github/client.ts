@@ -19,10 +19,13 @@ export class GitHubError extends Error {
 export async function github<T>(
   path: string,
   schema: z.ZodType<T>,
-  options: { signal?: AbortSignal; maxBytes?: number; noStore?: boolean } = {},
+  options: { signal?: AbortSignal; maxBytes?: number; noStore?: boolean; token?: string } = {},
 ): Promise<T> {
   if (
-    !/^\/repos\/[a-z\d-]+\/[a-z\d_.-]+(?:[/?]|$)/i.test(path) ||
+    !/^\/(?:repos|user|app)\b/.test(path) ||
+    (!/^\/repos\/[a-z\d-]+\/[a-z\d_.-]+(?:[/?]|$)/i.test(path) &&
+      !/^\/user(?:\/installations|\/repos)?(?:[/?]|$)/.test(path) &&
+      !/^\/app\/installations(?:\/\d+(?:\/access_tokens)?)?(?:[/?]|$)/.test(path)) ||
     /(?:^|\/)\.\.(?:\/|\?|$)/.test(path) ||
     path.includes("\\")
   ) {
@@ -33,7 +36,9 @@ export async function github<T>(
     "X-GitHub-Api-Version": "2026-03-10",
     "User-Agent": "DevLens-Repository-Intelligence",
   };
-  if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+  const authToken = options.token ?? process.env.GITHUB_TOKEN;
+  if (authToken) headers.Authorization = `Bearer ${authToken}`;
+  const bypassCache = Boolean(options.noStore || options.token);
 
   let response: Response;
   try {
@@ -43,9 +48,7 @@ export async function github<T>(
       signal: options.signal
         ? AbortSignal.any([AbortSignal.timeout(12_000), options.signal])
         : AbortSignal.timeout(12_000),
-      ...(options.noStore
-        ? { cache: "no-store" as const }
-        : { next: { revalidate: CACHE_SECONDS } }),
+      ...(bypassCache ? { cache: "no-store" as const } : { next: { revalidate: CACHE_SECONDS } }),
     });
   } catch {
     throw new GitHubError(

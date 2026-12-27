@@ -1,16 +1,29 @@
 import "server-only";
 import { z } from "zod";
 import { github, GitHubError, repoPath } from "./client";
-import { contentSchema } from "./schemas";
-import { publicRepository } from "./analyze";
+import { contentSchema, repoSchema } from "./schemas";
 import type { RepositoryRef } from "../repository";
 
-export async function repositoryContents(ref: RepositoryRef, path: string) {
-  await publicRepository(ref);
+export async function repositoryContents(
+  ref: RepositoryRef,
+  path: string,
+  options: { token?: string; allowPrivate?: boolean } = {},
+) {
+  const repo = await github(repoPath(ref.owner, ref.repo), repoSchema, {
+    token: options.token,
+  });
+  if (repo.private && !options.allowPrivate) {
+    throw new GitHubError(
+      "DevLens public explorer requires authentication for private repositories.",
+      403,
+      "PRIVATE_REPOSITORY",
+    );
+  }
   const encoded = path.split("/").map(encodeURIComponent).join("/");
   const data = await github(
     `${repoPath(ref.owner, ref.repo)}/contents${encoded ? `/${encoded}` : ""}`,
     z.union([z.array(contentSchema), contentSchema]),
+    { token: options.token },
   );
   if (Array.isArray(data))
     return {
