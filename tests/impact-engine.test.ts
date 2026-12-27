@@ -66,6 +66,15 @@ describe("local import resolution", () => {
     expect(resolveLocalImport("src/a.ts", "./missing", files).reason).toContain("not found");
     expect(resolveLocalImport("a.ts", "../../secret", files).target).toBeNull();
   });
+  it("prefers a matching source module to a directory index", () => {
+    expect(
+      resolveLocalImport(
+        "src/a.ts",
+        "./feature",
+        new Set(["src/feature.tsx", "src/feature/index.ts"]),
+      ).target,
+    ).toBe("src/feature.tsx");
+  });
 });
 describe("change-to-dependent evidence", () => {
   it("walks direct and transitive dependents through barrels and aliases", () => {

@@ -5,6 +5,12 @@
   "installCommand": "npm ci",
   "functions": {
     "src/app/api/analyze/route.ts": { "maxDuration": 60 },
+    "src/app/api/intelligence/route.ts": { "maxDuration": 60 },
+    "src/app/api/revival/route.ts": { "maxDuration": 60 },
+    "src/app/api/download/route.ts": { "maxDuration": 45 },
+    "src/app/api/guardian/scan/route.ts": { "maxDuration": 45 },
+    "src/app/api/webhooks/github/route.ts": { "maxDuration": 45 },
+    "src/app/api/impact/route.ts": { "maxDuration": 45 },
     "src/app/api/files/route.ts": { "maxDuration": 30 }
   }
 }

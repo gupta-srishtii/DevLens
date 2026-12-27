@@ -88,10 +88,12 @@ export function resolveLocalImport(
     }
     if (!/\.[^/]+$/.test(clean))
       variants.push(
-        ...[".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"].flatMap((extension) => [
-          `${clean}${extension}`,
-          `${clean}/index${extension}`,
-        ]),
+        ...[".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"].map(
+          (extension) => `${clean}${extension}`,
+        ),
+        ...[".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"].map(
+          (extension) => `${clean}/index${extension}`,
+        ),
       );
     const target = variants.find((path) => files.has(path));
     if (target)
