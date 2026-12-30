@@ -37,7 +37,7 @@ import {
   nodesToExportItems,
 } from "@/lib/diagrams/export-canvas";
 import { Button } from "../ui/button";
-import { CodeViewer } from "../workspace/code-viewer";
+import { CodeViewer } from "../shared/code-viewer";
 import { useTheme } from "../theme-provider";
 
 const LAYER_COLORS: Record<string, { label: string; color: string; cls: string }> = {
@@ -143,9 +143,11 @@ function buildInitialGraph(
   mode: "easy" | "technical",
   selectedStageId: string,
   selectedPath: string,
-  highlightLearning: boolean,
+  traceLearning: boolean,
 ): { nodes: Node[]; edges: Edge[] } {
-  const learningSet = new Set(snapshot.projectSummary.startReadingHere.map((s) => s.path));
+  const learningOrder = new Map(
+    snapshot.projectSummary.startReadingHere.map((s, idx) => [s.path, idx + 1]),
+  );
 
   if (mode === "easy") {
     const stages = snapshot.projectSummary.flowStages;
@@ -153,19 +155,23 @@ function buildInitialGraph(
       const theme = LAYER_COLORS[stage.layer] ?? LAYER_COLORS.services!;
       const col = idx % 3;
       const row = Math.floor(idx / 3);
-      const isLearning = highlightLearning && stage.files.some((f) => learningSet.has(f));
+      const stepNum = stage.files.map((f) => learningOrder.get(f)).find(Boolean);
+      const isLearning = Boolean(traceLearning && stepNum);
       return {
         id: stage.id,
         type: "studioNode",
         position: { x: col * 265 + 24, y: row * 175 + 24 },
         data: {
-          tag: theme.label.toUpperCase(),
+          tag: stepNum
+            ? `TRACE #${stepNum} · ${theme.label.toUpperCase()}`
+            : theme.label.toUpperCase(),
           title: stage.title,
           subtitle: stage.subtitle,
           fileRef: stage.files[0] ?? "",
-          color: theme.color,
+          color: isLearning ? "#6D28D9" : theme.color,
           isLearning,
         },
+        style: traceLearning && !stepNum ? { opacity: 0.45 } : undefined,
         className: `rf-custom-node ${theme.cls} ${selectedStageId === stage.id ? "selected" : ""} ${isLearning ? "learning-active" : ""}`,
       };
     });
@@ -180,11 +186,11 @@ function buildInitialGraph(
         animated: true,
         markerEnd: {
           type: MarkerType.ArrowClosed,
-          color: highlightLearning ? "#7C3AED" : theme.color,
+          color: traceLearning ? "#6D28D9" : theme.color,
         },
         style: {
-          stroke: highlightLearning ? "#7C3AED" : theme.color,
-          strokeWidth: highlightLearning ? 2.8 : 2.2,
+          stroke: traceLearning ? "#6D28D9" : theme.color,
+          strokeWidth: traceLearning ? 2.8 : 2.2,
         },
       };
     });
@@ -197,18 +203,20 @@ function buildInitialGraph(
 
   const techNodes: Node[] = analyzed.map((file, idx) => {
     const theme = roleToLayerColor(file.role);
-    const isLearning = highlightLearning && learningSet.has(file.path);
+    const stepNum = learningOrder.get(file.path);
+    const isLearning = Boolean(traceLearning && stepNum);
     return {
       id: file.path,
       type: "studioNode",
       position: { x: (idx % 4) * 245 + 20, y: Math.floor(idx / 4) * 145 + 20 },
       data: {
-        tag: file.role.toUpperCase(),
+        tag: stepNum ? `TRACE #${stepNum} · ${file.role.toUpperCase()}` : file.role.toUpperCase(),
         title: file.path.split("/").pop() ?? file.path,
         subtitle: file.path,
-        color: isLearning ? "#7C3AED" : theme.color,
+        color: isLearning ? "#6D28D9" : theme.color,
         isLearning,
       },
+      style: traceLearning && !stepNum ? { opacity: 0.4 } : undefined,
       className: `rf-custom-node ${theme.cls} ${selectedPath === file.path ? "selected" : ""} ${isLearning ? "learning-active" : ""}`,
     };
   });
@@ -217,7 +225,7 @@ function buildInitialGraph(
     .filter((e) => visibleSet.has(e.from) && visibleSet.has(e.to))
     .map((e, idx) => {
       const isLearningEdge =
-        highlightLearning && (learningSet.has(e.from) || learningSet.has(e.to));
+        traceLearning && (learningOrder.has(e.from) || learningOrder.has(e.to));
       const isActive = e.from === selectedPath || e.to === selectedPath;
       return {
         id: `t-${e.from}-${e.to}-${idx}`,
@@ -226,9 +234,10 @@ function buildInitialGraph(
         animated: !e.typeOnly && (isActive || isLearningEdge),
         markerEnd: { type: MarkerType.ArrowClosed },
         style: {
-          stroke: isLearningEdge ? "#7C3AED" : isActive ? "#2563EB" : "#64748B",
+          stroke: isLearningEdge ? "#6D28D9" : isActive ? "#2563EB" : "#64748B",
           strokeDasharray: e.typeOnly ? "5 5" : undefined,
           strokeWidth: isLearningEdge || isActive ? 2.4 : 1.4,
+          opacity: traceLearning && !isLearningEdge ? 0.28 : 1,
         },
       };
     });
@@ -511,7 +520,7 @@ export function ProjectFlowchart({
           aria-pressed={highlightLearning}
         >
           <Route size={13} />
-          {highlightLearning ? "Learning Path Highlighted" : "Highlight Learning Path"}
+          {highlightLearning ? "Learning Path Traced" : "Trace Learning Path"}
         </Button>
         <Button
           type="button"

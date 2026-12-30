@@ -113,16 +113,25 @@ test("story-first workspace journey covers animated flow, drawable canvas, advis
   });
   await expect(page.getByText("55 of 100 assessed points")).toBeVisible();
   await expect(page.getByRole("heading", { name: /What hello-world builds/ })).toBeVisible();
+  await expect(page.getByText("READ THESE 3 FILES FIRST")).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Follow a request through the codebase" }),
+    page.getByRole("heading", { name: "Follow a request packet across real modules" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Guided code tour: Hook to Next Moves" }),
   ).toBeVisible();
 
-  // Exercise animated flow step control & drawable sticky notes
+  // Exercise plain-language jargon tooltip, packet storyboard, scrolly chapter, and learning lens
+  await page.getByRole("button", { name: "AST" }).first().click();
+  await expect(page.getByRole("note")).toBeVisible();
   await page.getByRole("button", { name: "Next flow step" }).click();
-  await expect(page.getByText("STEP 2 OF")).toBeVisible();
-  await page.getByRole("button", { name: "Add Sticky Note" }).click();
+  await expect(page.getByText("STEP 2 OF 3")).toBeVisible();
+  await page.getByRole("button", { name: "Next chapter" }).click();
+  await expect(page.getByText("CHAPTER 02 / 05")).toBeVisible();
+  await page.getByRole("button", { name: "Add Sticky Note" }).click({ timeout: 10000 });
   await expect(page.getByRole("textbox", { name: "Sticky note text" })).toBeVisible();
-  await page.getByRole("button", { name: "Highlight Learning Path" }).click();
+  await page.getByRole("button", { name: "Trace Learning Path" }).click();
+  await expect(page.getByRole("button", { name: "Learning Path Traced" })).toBeVisible();
 
   // Check Advisor & Repo Doctor tabs
   await page.getByRole("tab", { name: "Upgrade & Ideas" }).click();

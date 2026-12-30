@@ -12,12 +12,35 @@ import {
   Sparkles,
   Workflow,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import type { IntelligenceSnapshot } from "@/lib/intelligence/types";
-import { ReactFlowGraph } from "../diagrams/react-flow-graph";
-import { MermaidViewer } from "../diagrams/mermaid-viewer";
-import { CodeViewer } from "./code-viewer";
-import { WorkflowBar } from "./workflow-bar";
+import { CodeViewer } from "../shared/code-viewer";
+import { WorkflowBar } from "../shared/workflow-bar";
 import { Button } from "../ui/button";
+
+const ReactFlowGraph = dynamic(
+  () => import("../diagrams/react-flow-graph").then((m) => m.ReactFlowGraph),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flowchart-loading-strip" role="status">
+        Loading interactive React Flow graph…
+      </div>
+    ),
+  },
+);
+
+const MermaidViewer = dynamic(
+  () => import("../diagrams/mermaid-viewer").then((m) => m.MermaidViewer),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flowchart-loading-strip" role="status">
+        Rendering Mermaid diagram engine…
+      </div>
+    ),
+  },
+);
 
 type CenterTab =
   | "overview"

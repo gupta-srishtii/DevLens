@@ -16,7 +16,7 @@ import type { FileResult } from "@/lib/github/files";
 import { Panel, EmptyState, ScopeNote } from "./ui/panel";
 import { Button } from "./ui/button";
 import { safeGithubUrl } from "@/lib/utils";
-import { CodeViewer } from "./workspace/code-viewer";
+import { CodeViewer } from "./shared/code-viewer";
 
 function sortFiles(files: FileEntry[]) {
   return [...files].sort(

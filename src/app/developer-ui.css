@@ -2044,6 +2044,321 @@ td {
   margin: 18px 0 0;
 }
 
+/* Bento Visual Overview */
+.bento-studio {
+  border: var(--dev-card-border);
+  background: var(--dev-surface);
+  border-radius: 14px;
+  padding: 20px;
+  margin-top: 14px;
+  display: grid;
+  gap: 14px;
+  box-shadow: var(--dev-poster-shadow-sm);
+}
+
+.bento-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.bento-tile {
+  border: 1.5px solid var(--dev-border);
+  background: var(--dev-bg);
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bento-tile p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--dev-text);
+}
+
+.bento-tldr {
+  grid-column: span 7;
+}
+
+.bento-readfirst {
+  grid-column: span 5;
+  background: var(--dev-violet-wash);
+  border-color: var(--dev-violet);
+}
+
+.bento-ps {
+  grid-column: span 7;
+}
+
+.bento-stack {
+  grid-column: span 5;
+}
+
+.bento-analogy {
+  font-size: 14.5px !important;
+  font-weight: 600;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--dev-surface);
+  border: 1.5px solid var(--dev-border);
+}
+
+.readfirst-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.readfirst-list li {
+  display: grid;
+  gap: 3px;
+}
+
+.readfirst-list small {
+  font-size: 11.5px;
+  color: var(--dev-muted);
+}
+
+/* Plain-Language Jargon Tooltips */
+.jargon-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--dev-surface-2);
+  border: 1.5px solid var(--dev-border);
+}
+
+.jargon-strip-label {
+  font: 11px var(--font-mono);
+  font-weight: 700;
+  color: var(--dev-muted);
+  text-transform: uppercase;
+}
+
+.jargon-strip-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.jargon-wrap {
+  position: relative;
+  display: inline-block;
+}
+
+.jargon-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1.5px solid var(--dev-border-strong);
+  background: var(--dev-surface);
+  color: var(--dev-text);
+  font: 12px var(--font-mono);
+  font-weight: 600;
+}
+
+.jargon-chip[aria-expanded="true"],
+.jargon-chip:hover {
+  border-color: var(--dev-blue);
+  background: var(--dev-blue-wash);
+  color: var(--dev-blue);
+}
+
+.jargon-popover {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  z-index: 30;
+  width: min(290px, 75vw);
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: var(--dev-card-border);
+  background: var(--dev-surface);
+  color: var(--dev-text);
+  box-shadow: var(--dev-poster-shadow);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.jargon-popover small {
+  color: var(--dev-muted);
+}
+
+/* Vector Packet SVG Track */
+.packet-svg-wrap {
+  border: 1.5px solid var(--dev-border);
+  border-radius: 12px;
+  background: var(--dev-bg);
+  padding: 10px 12px;
+  overflow: hidden;
+}
+
+.packet-svg-track {
+  width: 100%;
+  height: 105px;
+  display: block;
+}
+
+/* Scrollytelling Chapter Deck */
+.scrolly-deck {
+  border: var(--dev-card-border);
+  background: var(--dev-surface);
+  border-radius: 14px;
+  padding: 20px;
+  margin-top: 16px;
+  display: grid;
+  gap: 14px;
+  box-shadow: var(--dev-poster-shadow-sm);
+}
+
+.scrolly-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.scrolly-head h3 {
+  margin: 4px 0 0;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.chapter-pill {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1.5px solid var(--dev-border);
+  background: var(--dev-bg);
+  color: var(--dev-muted);
+  font: 11.5px var(--font-mono);
+  font-weight: 600;
+}
+
+.chapter-pill.active,
+.chapter-pill:hover {
+  border-color: var(--dev-blue);
+  background: var(--dev-blue-wash);
+  color: var(--dev-blue);
+}
+
+.scrolly-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.scrolly-stream {
+  max-height: 360px;
+  overflow: auto;
+  display: grid;
+  gap: 10px;
+  padding-right: 4px;
+}
+
+.scrolly-card {
+  border: 1.5px solid var(--dev-border);
+  border-radius: 11px;
+  padding: 14px;
+  background: var(--dev-bg);
+  cursor: pointer;
+  display: grid;
+  gap: 5px;
+  transition:
+    border-color 0.16s ease,
+    transform 0.16s ease,
+    background 0.16s ease;
+}
+
+.scrolly-card.is-current {
+  border-color: var(--dev-blue);
+  background: var(--dev-surface);
+  box-shadow: var(--dev-poster-shadow-sm);
+}
+
+.scrolly-card-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.scrolly-num {
+  font: 10px var(--font-mono);
+  font-weight: 700;
+  color: var(--dev-blue);
+}
+
+.scrolly-card h4 {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.scrolly-card p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--dev-muted);
+}
+
+.scrolly-stage-card {
+  border: var(--dev-card-border);
+  border-radius: 12px;
+  padding: 18px;
+  background: var(--dev-bg);
+  box-shadow: var(--dev-poster-shadow-sm);
+  display: grid;
+  gap: 12px;
+}
+
+.scrolly-stage-card.accent-blue {
+  border-top: 4px solid var(--dev-blue);
+}
+.scrolly-stage-card.accent-cyan {
+  border-top: 4px solid var(--dev-cyan);
+}
+.scrolly-stage-card.accent-green {
+  border-top: 4px solid var(--dev-green);
+}
+.scrolly-stage-card.accent-amber {
+  border-top: 4px solid var(--dev-coral);
+}
+.scrolly-stage-card.accent-violet {
+  border-top: 4px solid var(--dev-violet);
+}
+
+.scrolly-stage-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.scrolly-stage-card h4 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.scrolly-takeaway {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--dev-text);
+}
+
 @media (max-width: 1050px) {
   .intel-3pane {
     grid-template-columns: 1fr !important;
@@ -2062,8 +2377,15 @@ td {
 @media (max-width: 980px) {
   .proj-ps-grid,
   .proj-bottom-grid,
-  .flowchart-grid {
+  .flowchart-grid,
+  .scrolly-grid {
     grid-template-columns: 1fr;
+  }
+  .bento-tldr,
+  .bento-readfirst,
+  .bento-ps,
+  .bento-stack {
+    grid-column: span 12;
   }
 }
 

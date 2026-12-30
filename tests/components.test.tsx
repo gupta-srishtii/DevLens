@@ -6,7 +6,11 @@ import { LanguagesPanel } from "@/components/languages-panel";
 import { IssuesPanel } from "@/components/issues-panel";
 import { DocumentationPanel } from "@/components/documentation-panel";
 import { ContributorsPanel } from "@/components/contributors-panel";
-import { makeAnalysis } from "./fixtures";
+import { BentoOverview } from "@/components/explainer/bento-overview";
+import { ScrollyChapterDeck } from "@/components/explainer/scrolly-chapters";
+import { PacketStoryboard } from "@/components/explainer/packet-storyboard";
+import { JargonTerm } from "@/components/explainer/jargon-tip";
+import { makeAnalysis, makeIntelligenceSnapshot } from "./fixtures";
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
@@ -65,5 +69,47 @@ describe("analytical UI", () => {
     expect(container.querySelector("img")).toBeNull();
     expect(container.querySelector('a[href^="javascript:"]')).toBeNull();
     expect(screen.getByText("View images on GitHub")).toBeVisible();
+  });
+});
+
+describe("creative every-angle repo explainer components", () => {
+  it("renders Bento visual overview with top-3 files and toggles plain-language jargon tooltips", () => {
+    const analysis = makeAnalysis();
+    const intel = makeIntelligenceSnapshot("octocat/hello-world");
+    const onSelectFile = vi.fn();
+
+    render(
+      <BentoOverview
+        analysis={analysis}
+        intelligence={intel}
+        mode="easy"
+        onModeChange={vi.fn()}
+        onSelectFile={onSelectFile}
+      />,
+    );
+
+    expect(screen.getByText(/Think of hello-world/i)).toBeVisible();
+    expect(screen.getByText("READ THESE 3 FILES FIRST")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: /src\/app\/page\.tsx/ }));
+    expect(onSelectFile).toHaveBeenCalledWith("src/app/page.tsx");
+
+    render(<JargonTerm term="AST" whyHere="Test reason" />);
+    const astBtn = screen.getAllByRole("button", { name: "AST" })[0]!;
+    fireEvent.click(astBtn);
+    expect(screen.getByRole("note")).toHaveTextContent(/Abstract Syntax Tree/i);
+  });
+
+  it("navigates through ScrollyChapterDeck chapters and PacketStoryboard steps", () => {
+    const intel = makeIntelligenceSnapshot("octocat/hello-world");
+
+    render(<ScrollyChapterDeck snapshot={intel} />);
+    expect(screen.getByText(/CHAPTER 01 \/ 05/)).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Next chapter" }));
+    expect(screen.getByText(/CHAPTER 02 \/ 05/)).toBeVisible();
+
+    render(<PacketStoryboard stages={intel.projectSummary.flowStages} />);
+    expect(screen.getByText(/STEP 1 OF 3/)).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Next flow step" }));
+    expect(screen.getByText(/STEP 2 OF 3/)).toBeVisible();
   });
 });

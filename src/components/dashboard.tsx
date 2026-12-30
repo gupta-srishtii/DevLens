@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect, useRef, lazy, Suspense } from "react";
+import dynamic from "next/dynamic";
 import {
   Activity,
   BookOpen,
@@ -21,16 +22,50 @@ import { ActivityChart, RecentCommits } from "./activity-chart";
 import { ContributorsPanel } from "./contributors-panel";
 import { FileExplorer } from "./file-explorer";
 import { IssuesPanel } from "./issues-panel";
-import { IntelligenceWorkspace } from "./workspace/intelligence-workspace";
-import { ProjectOverviewCard } from "./workspace/project-overview-card";
-import { AnimatedFlowStage } from "./diagrams/animated-flow-stage";
-import { ProjectFlowchart } from "./diagrams/project-flowchart";
-import { AdvisorPanel } from "./workspace/advisor-panel";
+import { BentoOverview } from "./explainer/bento-overview";
+import { PacketStoryboard } from "./explainer/packet-storyboard";
+import { ScrollyChapterDeck } from "./explainer/scrolly-chapters";
 import { compact } from "@/lib/utils";
 import type { IntelligenceSnapshot } from "@/lib/intelligence/types";
 import type { RevivalReport } from "@/lib/revival/types";
 import { downloadRevivalReport } from "@/lib/revival/reports";
 import { Button } from "./ui/button";
+
+// Lazy-load heavy React Flow, Mermaid, Advisor & Docs modules for fast initial paint
+const ProjectFlowchart = dynamic(
+  () => import("./diagrams/project-flowchart").then((m) => m.ProjectFlowchart),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flowchart-loading-strip" role="status">
+        <LoaderCircle size={16} className="spin" />
+        <span>Loading interactive node canvas &amp; sticky-note studio…</span>
+      </div>
+    ),
+  },
+);
+
+const IntelligenceWorkspace = dynamic(
+  () => import("./workspace/intelligence-workspace").then((m) => m.IntelligenceWorkspace),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flowchart-loading-strip" role="status">
+        <LoaderCircle size={16} className="spin" />
+        <span>Loading 3-pane code intelligence &amp; Mermaid viewer…</span>
+      </div>
+    ),
+  },
+);
+
+const AdvisorPanel = dynamic(() => import("./advisor/advisor-panel").then((m) => m.AdvisorPanel), {
+  loading: () => (
+    <div className="flowchart-loading-strip" role="status">
+      <LoaderCircle size={16} className="spin" />
+      <span>Generating improvement &amp; feature advisor…</span>
+    </div>
+  ),
+});
 
 const DocumentationPanel = lazy(() =>
   import("./documentation-panel").then((module) => ({ default: module.DocumentationPanel })),
@@ -206,7 +241,7 @@ export function Dashboard({ fullName }: { fullName: string }) {
 
           <Tabs value={section} onValueChange={setSection} items={sections}>
             <TabsContent value="story">
-              <ProjectOverviewCard
+              <BentoOverview
                 analysis={result.data}
                 intelligence={intel.data}
                 mode={mode}
@@ -217,13 +252,17 @@ export function Dashboard({ fullName }: { fullName: string }) {
               {intel.status === "loading" ? (
                 <div className="flowchart-loading-strip" role="status">
                   <LoaderCircle size={16} className="spin" />
-                  <span>Mapping animated request flow &amp; drawable module canvas…</span>
+                  <span>Building Scrollytelling Deck, Vector Packet Relay &amp; Node Canvas…</span>
                 </div>
               ) : intel.data ? (
                 <>
-                  <AnimatedFlowStage
+                  <PacketStoryboard
                     stages={intel.data.projectSummary.flowStages}
                     selectedFile={selectedPath}
+                    onSelectFile={(p) => setSelectedPath(p)}
+                  />
+                  <ScrollyChapterDeck
+                    snapshot={intel.data}
                     onSelectFile={(p) => setSelectedPath(p)}
                   />
                   <ProjectFlowchart

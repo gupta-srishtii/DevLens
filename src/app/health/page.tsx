@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { HealthWorkspace } from "@/components/revival/health-workspace";
+import { HealthWorkspace } from "@/components/doctor/health-workspace";
 
 export const metadata: Metadata = {
   title: "Repo Revival & Health Diagnostics",
