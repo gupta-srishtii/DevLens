@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./workbench.css";
-import "./impact.css";
 import "./developer-ui.css";
 import { MotionProvider } from "@/components/motion-provider";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -16,7 +15,7 @@ export const metadata: Metadata = {
     template: "%s · DevLens",
   },
   description:
-    "Developer-first codebase intelligence, architecture diagrams, Repo Revival diagnostics, and Push Guardian continuous monitoring.",
+    "Developer-first codebase intelligence, interactive architecture flowcharts, Repo Revival diagnostics, and Push Guardian monitoring.",
   openGraph: {
     title: "DevLens — Understand any codebase. Maintain every repository.",
     description:
@@ -32,7 +31,7 @@ export const viewport: Viewport = { themeColor: "#0b0e14", colorScheme: "dark li
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" data-theme="dark">
+    <html lang="en" data-theme="dark" data-scroll-behavior="smooth">
       <body>
         <a href="#main" className="skip-link">
           Skip to content

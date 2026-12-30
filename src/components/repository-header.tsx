@@ -9,6 +9,7 @@ import {
   GitBranch,
   GitCompareArrows,
   Github,
+  Terminal,
   Wrench,
 } from "lucide-react";
 import { Button } from "./ui/button";
@@ -17,18 +18,21 @@ import type { Analysis } from "@/lib/types";
 import { downloadReport } from "@/lib/reports";
 
 export function RepositoryHeader({ analysis }: { analysis: Analysis }) {
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<string | null>(null);
   const [copyError, setCopyError] = useState("");
   const repo = analysis.repository;
-  async function share() {
+
+  async function copyValue(kind: string, value: string) {
     try {
-      await navigator.clipboard.writeText(window.location.href);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      await navigator.clipboard.writeText(value);
+      setCopied(kind);
+      setCopyError("");
+      setTimeout(() => setCopied(null), 2000);
     } catch {
-      setCopyError("Copy the URL from your address bar to share this analysis.");
+      setCopyError("Clipboard access was blocked; copy the URL or clone command manually.");
     }
   }
+
   return (
     <>
       <div className="workspace-title">
@@ -48,10 +52,10 @@ export function RepositoryHeader({ analysis }: { analysis: Analysis }) {
           <Button
             variant="ghost"
             size="icon"
-            onClick={share}
-            aria-label={copied ? "Link copied" : "Copy analysis link"}
+            onClick={() => copyValue("link", window.location.href)}
+            aria-label={copied === "link" ? "Link copied" : "Copy analysis link"}
           >
-            {copied ? <Check /> : <Copy />}
+            {copied === "link" ? <Check /> : <Copy />}
           </Button>
           <Button variant="outline" asChild>
             <Link href={`/compare?left=${encodeURIComponent(repo.full_name)}`}>
@@ -113,14 +117,35 @@ export function RepositoryHeader({ analysis }: { analysis: Analysis }) {
           <ExternalLink size={18} />
         </a>
       </section>
-      <div className="snapshot-line">
+      <div className="snapshot-line" style={{ flexWrap: "wrap" }}>
         <span className="snapshot-label">GITHUB SNAPSHOT</span>
-        <span>
-          Assembled {formatDate(analysis.fetchedAt)} · Upstream cache up to 5 min ·{" "}
-          <a href={`/api/download?repo=${encodeURIComponent(repo.full_name)}`}>Download ZIP</a>
-        </span>
+        <span>Assembled {formatDate(analysis.fetchedAt)} · Upstream cache up to 5 min</span>
+        <div className="workflow-actions" style={{ marginLeft: "auto" }}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => copyValue("https", `git clone https://github.com/${repo.full_name}.git`)}
+          >
+            {copied === "https" ? <Check size={13} /> : <Copy size={13} />}
+            {copied === "https" ? "HTTPS copied" : "HTTPS clone"}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => copyValue("ssh", `git clone git@github.com:${repo.full_name}.git`)}
+          >
+            {copied === "ssh" ? <Check size={13} /> : <Terminal size={13} />}
+            {copied === "ssh" ? "SSH copied" : "SSH clone"}
+          </Button>
+          <Button variant="outline" size="sm" asChild>
+            <a href={`/api/download?repo=${encodeURIComponent(repo.full_name)}`}>
+              <Download size={13} />
+              Download ZIP
+            </a>
+          </Button>
+        </div>
         <span className="sr-only" role="status">
-          {copied ? "Analysis link copied" : ""}
+          {copied ? "Copied to clipboard" : ""}
         </span>
       </div>
     </>

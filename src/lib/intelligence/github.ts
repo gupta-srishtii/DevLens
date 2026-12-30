@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { github, GitHubError, optionalResource, repoPath } from "../github/client";
+import { cachePublicFile } from "../github/blob-cache";
 import { languagesSchema, readmeSchema, repoSchema } from "../github/schemas";
 import type { RepositoryRef } from "../repository";
 import { excludedPath, isTestPath, normalizePath } from "../impact/paths";
@@ -120,15 +121,19 @@ export async function analyzeRepoIntelligence(
     ? eligibleSources.filter((f) => f.path === options.focusPath)
     : [];
 
+  // Rate-limit-aware file budget: keep unauthenticated public calls compact (<=18 blobs)
+  const hasServerOrUserToken = Boolean(token || process.env.GITHUB_TOKEN);
+  const effectiveMaxFiles = hasServerOrUserToken ? INTELLIGENCE_LIMITS.maxFiles : 18;
+
   const toFetch = [
     ...new Set([
       ...focusEntry,
-      ...manifests.slice(0, 6),
-      ...nonTests.slice(0, 36),
-      ...tests.slice(0, 10),
-      ...nonTests.slice(36),
+      ...manifests.slice(0, 4),
+      ...nonTests.slice(0, effectiveMaxFiles - 4),
+      ...tests.slice(0, 4),
+      ...nonTests.slice(effectiveMaxFiles - 4),
     ]),
-  ].slice(0, INTELLIGENCE_LIMITS.maxFiles);
+  ].slice(0, effectiveMaxFiles);
 
   const sources: Record<string, string> = Object.create(null);
   let fetchedBytes = 0;
@@ -176,7 +181,16 @@ export async function analyzeRepoIntelligence(
       if (reservedBytes + item.size > INTELLIGENCE_LIMITS.maxTotalBytes) continue;
       reservedBytes += item.size;
       try {
-        sources[item.path] = await readBlob(item);
+        const text = await readBlob(item);
+        sources[item.path] = text;
+        if (!repo.private) {
+          cachePublicFile(
+            repo.full_name,
+            item.path,
+            text,
+            `${repo.html_url}/blob/${targetBranch}/${item.path}`,
+          );
+        }
       } catch (err) {
         if (err instanceof GitHubError && err.status === 429) {
           rateLimited = true;

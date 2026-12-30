@@ -11,28 +11,29 @@ export function Landing() {
   return (
     <>
       <Header />
-      <main id="main">
+      <main id="main" className="fluid-stage">
+        <div className="fluid-veil" aria-hidden="true" />
         <section className="hero hero-compact section-wrap" id="explore">
           <Reveal className="hero-copy">
             <div className="hero-eyebrow">
-              <span className="eyebrow-line" /> CODEBASE INTELLIGENCE & GUARDIAN
+              <span className="eyebrow-line" /> CODEBASE INTELLIGENCE &amp; GUARDIAN
             </div>
             <h1 className="hero-title-clean">
               Understand any codebase.
               <br />
               <span className="hero-code-word">
-                Maintain every repo<span className="cyan-period">.</span>
+                See how it runs<span className="cyan-period">.</span>
               </span>
             </h1>
             <p className="hero-sub-clean">
-              Architecture graphs, file explanations, Repo Revival & Push Guardian — straight from a
-              GitHub URL.
+              Paste a public GitHub URL to get a plain-English project breakdown, color-coded
+              execution flowchart, and interactive code map in seconds.
             </p>
 
             <div className="hero-search-inline">
               <RepoInput />
               <div className="try-repos">
-                <span>TRY</span>
+                <span>QUICK TRY</span>
                 <Link href="/repo/vercel/next.js">vercel/next.js</Link>
                 <Link href="/repo/facebook/react">facebook/react</Link>
                 <Link href="/repo/oven-sh/bun">oven-sh/bun</Link>
@@ -43,7 +44,7 @@ export function Landing() {
               <Button asChild>
                 <Link href="/demo">
                   <Play />
-                  Interactive demo
+                  Try Interactive Demo
                 </Link>
               </Button>
               <Button variant="outline" asChild>
@@ -62,15 +63,15 @@ export function Landing() {
 
         <section className="section-wrap minimal-pillars">
           <Reveal className="dev-pillars" delay={0.05}>
-            <article className="dev-pillar-card">
+            <article className="dev-pillar-card fluid-card">
               <div className="pillar-row-head">
                 <Layers3 size={18} />
-                <h2>Repo Intelligence</h2>
+                <h2>Explain the Project First</h2>
                 <span className="sev-badge">No login</span>
               </div>
               <p>
-                Interactive React Flow & Mermaid diagrams, AST file explanations, and ZIP/clone
-                workflows.
+                Problem statement, solution, key features, and a color-coded React Flow execution
+                diagram backed by real files.
               </p>
               <div className="dev-pillar-links">
                 <Link href="/demo" className="lab-source-link" style={{ marginBlock: 0 }}>
@@ -82,15 +83,15 @@ export function Landing() {
               </div>
             </article>
 
-            <article className="dev-pillar-card">
+            <article className="dev-pillar-card fluid-card">
               <div className="pillar-row-head">
                 <Wrench size={18} />
-                <h2>Repo Revival & Guardian</h2>
-                <span className="sev-badge">Public & Private</span>
+                <h2>Repo Revival &amp; Guardian</h2>
+                <span className="sev-badge">Public &amp; Private</span>
               </div>
               <p>
-                Spot broken imports, dependency risks, and secret leaks — plus Push Guardian alerts
-                on PRs.
+                Diagnose broken imports, dependency risks, and secret leaks — plus Push Guardian
+                alerts on PRs.
               </p>
               <div className="dev-pillar-links">
                 <Link href="/health" className="lab-source-link" style={{ marginBlock: 0 }}>

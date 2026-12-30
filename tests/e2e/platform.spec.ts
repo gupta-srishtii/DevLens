@@ -14,6 +14,12 @@ async function mockAnalysis(page: Page) {
     };
     return route.fulfill({ json: analysis });
   });
+  await page.route("**/api/intelligence?*", (route) =>
+    route.fulfill({
+      status: 404,
+      json: { error: "Test fixture fallback", code: "NOT_FOUND" },
+    }),
+  );
   await page.route("**/api/files?*", (route) => {
     const path = new URL(route.request().url()).searchParams.get("path");
     return route.fulfill({
@@ -94,6 +100,9 @@ test("interactive demo, Repo Revival, Push Guardian, and GitHub Auth pages rende
 }) => {
   await page.goto("/demo");
   await expect(page.getByRole("heading", { name: "Interactive workspace tour." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "How this repository runs" })).toBeVisible();
+  await page.getByRole("button", { name: "Technical Architecture" }).click();
+  await page.getByRole("button", { name: "Easy Flowchart" }).click();
   await page.getByRole("tab", { name: "Architecture" }).click();
   await expect(page.getByRole("region", { name: "Interactive architecture graph" })).toBeVisible();
   await page.getByRole("tab", { name: "Code flow" }).click();
