@@ -10,6 +10,7 @@ import { parseAliases } from "../impact/parser";
 import { buildArchitectureModel } from "./architecture";
 import { buildMermaidDiagrams } from "./diagrams";
 import { buildFileExplanations, classifyFileRole } from "./explain";
+import { buildProjectSummary } from "./project-summary";
 import {
   detectFrameworks,
   detectLanguage,
@@ -314,6 +315,20 @@ export function buildIntelligenceSnapshot(input: {
   const readmeMeta = input.readme
     ? readmeInsights(input.readme.path, input.readme.path, input.readme.text, null, false)
     : null;
+  const languages = languageBreakdown(input.languageBytes);
+  const projectSummary = buildProjectSummary({
+    repository: input.repository,
+    description: input.description,
+    readmeText: input.readme?.text ?? null,
+    languages,
+    frameworks,
+    manifests,
+    databaseSignals: architecture.databaseSignals,
+    authSignals: architecture.authSignals,
+    entryPoints,
+    apiRoutes,
+    files,
+  });
 
   return {
     version: 2,
@@ -328,6 +343,7 @@ export function buildIntelligenceSnapshot(input: {
     htmlUrl: input.htmlUrl,
     stars: input.stars,
     forks: input.forks,
+    projectSummary,
     readmeSummary: readmeMeta
       ? {
           path: readmeMeta.path,
@@ -336,7 +352,7 @@ export function buildIntelligenceSnapshot(input: {
           excerpt: readmeMeta.text.slice(0, 500),
         }
       : null,
-    languages: languageBreakdown(input.languageBytes),
+    languages,
     frameworks,
     manifests,
     lockfiles,

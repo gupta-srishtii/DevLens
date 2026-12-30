@@ -6,6 +6,7 @@ import {
   CircleDot,
   FolderTree,
   LayoutDashboard,
+  LoaderCircle,
   Network,
   Users,
 } from "lucide-react";
@@ -20,6 +21,9 @@ import { ContributorsPanel } from "./contributors-panel";
 import { FileExplorer } from "./file-explorer";
 import { IssuesPanel } from "./issues-panel";
 import { IntelligenceWorkspace } from "./workspace/intelligence-workspace";
+import { ProjectOverviewCard } from "./workspace/project-overview-card";
+import { ProjectFlowchart } from "./diagrams/project-flowchart";
+import { compact } from "@/lib/utils";
 import type { IntelligenceSnapshot } from "@/lib/intelligence/types";
 
 const DocumentationPanel = lazy(() =>
@@ -36,19 +40,24 @@ const sections = [
   { value: "intelligence", label: "Architecture & Diagrams", icon: <Network /> },
 ];
 
-function LiveIntelligenceLoader({ fullName }: { fullName: string }) {
-  const [branch, setBranch] = useState<string>("");
-  const [focus, setFocus] = useState<string>("");
+export function Dashboard({ fullName }: { fullName: string }) {
+  const result = useAnalysis(fullName);
+  const [section, setSection] = useState("overview");
+  const [mode, setMode] = useState<"easy" | "technical">("easy");
+
+  // Fetch deep project intelligence alongside V1 analysis for Explain-First + Flowchart
+  const [branch, setBranch] = useState("");
+  const [focus, setFocus] = useState("");
   const [includeAi, setIncludeAi] = useState(false);
-  const [snapshot, setSnapshot] = useState<IntelligenceSnapshot | null>(null);
-  const [error, setError] = useState<string>("");
-  const [loading, setLoading] = useState(true);
+  const [intel, setIntel] = useState<{
+    status: "loading" | "ready" | "error";
+    data: IntelligenceSnapshot | null;
+    error: string;
+  }>({ status: "loading", data: null, error: "" });
 
   useEffect(() => {
     const controller = new AbortController();
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLoading(true);
-    setError("");
+    let active = true;
     const params = new URLSearchParams({ repo: fullName });
     if (branch) params.set("branch", branch);
     if (focus) params.set("focus", focus);
@@ -57,50 +66,31 @@ function LiveIntelligenceLoader({ fullName }: { fullName: string }) {
     fetch(`/api/intelligence?${params}`, { signal: controller.signal })
       .then(async (res) => {
         const body = await res.json();
-        if (!res.ok) setError(body.error ?? "Could not load repository architecture.");
-        else setSnapshot(body as IntelligenceSnapshot);
-        setLoading(false);
+        if (!active) return;
+        if (!res.ok) {
+          setIntel({
+            status: "error",
+            data: null,
+            error: body.error ?? "Deep code flowchart unavailable.",
+          });
+        } else {
+          setIntel({ status: "ready", data: body as IntelligenceSnapshot, error: "" });
+        }
       })
       .catch((err: unknown) => {
-        if (err instanceof Error && err.name === "AbortError") return;
-        setError("Network error while loading architecture analysis.");
-        setLoading(false);
+        if (!active || (err instanceof Error && err.name === "AbortError")) return;
+        setIntel({
+          status: "error",
+          data: null,
+          error: "Could not reach intelligence endpoint.",
+        });
       });
-    return () => controller.abort();
+    return () => {
+      active = false;
+      controller.abort();
+    };
   }, [fullName, branch, focus, includeAi]);
 
-  if (loading) {
-    return (
-      <div className="lab-loading" role="status">
-        <h2>Building architecture & dependency intelligence…</h2>
-        <p>
-          Inspecting repository tree, manifests, AST symbols, and generating evidence-backed
-          diagrams.
-        </p>
-      </div>
-    );
-  }
-  if (error || !snapshot) {
-    return (
-      <div className="warning-banner" role="alert">
-        {error || "Architecture analysis is unavailable for this repository."}
-      </div>
-    );
-  }
-
-  return (
-    <IntelligenceWorkspace
-      snapshot={snapshot}
-      onBranchChange={(b) => setBranch(b)}
-      onFocusFile={(p) => setFocus(p)}
-      onToggleAi={() => setIncludeAi(true)}
-    />
-  );
-}
-
-export function Dashboard({ fullName }: { fullName: string }) {
-  const result = useAnalysis(fullName);
-  const [section, setSection] = useState("overview");
   return (
     <AppShell repository={fullName}>
       {result.status === "loading" ? (
@@ -120,6 +110,51 @@ export function Dashboard({ fullName }: { fullName: string }) {
               </ul>
             </details>
           )}
+
+          {/* PRIMARY VIEW: EXPLAIN THE PROJECT FIRST */}
+          <ProjectOverviewCard
+            analysis={result.data}
+            intelligence={intel.data}
+            mode={mode}
+            onModeChange={setMode}
+          />
+
+          {intel.status === "loading" ? (
+            <div className="flowchart-loading-strip" role="status">
+              <LoaderCircle size={16} className="spin" />
+              <span>Building interactive execution flowchart &amp; AST module map…</span>
+            </div>
+          ) : intel.data ? (
+            <ProjectFlowchart snapshot={intel.data} mode={mode} onModeChange={setMode} />
+          ) : (
+            <div className="warning-banner">
+              Deep AST flowchart unavailable ({intel.error}). Showing repository overview, file
+              explorer, and documentation below.
+            </div>
+          )}
+
+          {/* COMPACT SECONDARY STATS STRIP (BELOW THE FOLD) */}
+          <div className="secondary-stats-strip" aria-label="Secondary repository metrics">
+            <span>
+              <strong>{compact(result.data.repository.stargazers_count)}</strong> Stars
+            </span>
+            <span>
+              <strong>{compact(result.data.repository.forks_count)}</strong> Forks
+            </span>
+            <span>
+              <strong>{compact(result.data.repository.open_issues_count)}</strong> Open Issues/PRs
+            </span>
+            <span>
+              <strong>{result.data.health.score ?? "—"}</strong>/100 Maintenance
+            </span>
+            <span>
+              <strong>{result.data.commits?.length ?? "—"}</strong> Sampled Commits
+            </span>
+            <span>
+              <strong>{result.data.contributors?.length ?? "—"}</strong> Contributors
+            </span>
+          </div>
+
           <Tabs value={section} onValueChange={setSection} items={sections}>
             <TabsContent value="overview">
               <Overview analysis={result.data} />
@@ -143,7 +178,20 @@ export function Dashboard({ fullName }: { fullName: string }) {
               <IssuesPanel analysis={result.data} />
             </TabsContent>
             <TabsContent value="intelligence">
-              <LiveIntelligenceLoader fullName={fullName} />
+              {intel.data ? (
+                <IntelligenceWorkspace
+                  snapshot={intel.data}
+                  onBranchChange={(b) => setBranch(b)}
+                  onFocusFile={(p) => setFocus(p)}
+                  onToggleAi={() => setIncludeAi(true)}
+                />
+              ) : (
+                <div className="dev-empty-box">
+                  {intel.status === "loading"
+                    ? "Loading 3-pane intelligence workspace…"
+                    : intel.error}
+                </div>
+              )}
             </TabsContent>
           </Tabs>
         </>

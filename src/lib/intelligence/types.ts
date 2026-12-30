@@ -134,6 +134,30 @@ export type AiExplanationResult =
       guidance: string;
     };
 
+export type TechBadge = {
+  label: string;
+  category: "language" | "framework" | "database" | "auth" | "testing" | "tooling";
+  evidence: string;
+};
+
+export type ProjectFlowStage = {
+  id: string;
+  title: string;
+  subtitle: string;
+  layer: "frontend" | "api" | "services" | "data" | "external";
+  files: string[];
+  summary: string;
+};
+
+export type ProjectSummary = {
+  whatIsIt: string;
+  problemStatement: string;
+  solution: string;
+  keyFeatures: string[];
+  techStack: TechBadge[];
+  flowStages: ProjectFlowStage[];
+};
+
 export type IntelligenceSnapshot = {
   version: 2;
   repository: string;
@@ -147,6 +171,7 @@ export type IntelligenceSnapshot = {
   htmlUrl: string;
   stars: number;
   forks: number;
+  projectSummary: ProjectSummary;
   readmeSummary: {
     path: string;
     words: number;

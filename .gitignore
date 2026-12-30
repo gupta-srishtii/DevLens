@@ -1,11 +1,16 @@
 node_modules/
 .next/
 out/
+dist/
+build/
 coverage/
 playwright-report/
 test-results/
-.env*
+.env
+.env.*
 !.env.example
+*.pem
+*.key
 .vercel/
 *.tsbuildinfo
 *.log

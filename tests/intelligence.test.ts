@@ -65,6 +65,11 @@ describe("Repo Intelligence multi-ecosystem engine", () => {
     const serviceFile = snap.files.find((f) => f.path === "src/services/users.ts");
     expect(serviceFile?.importedBy).toContain("src/app/api/users/route.ts");
     expect(serviceFile?.relatedTests).toContain("tests/users.test.ts");
+    expect(snap.projectSummary.whatIsIt).toContain("Next.js fixture");
+    expect(snap.projectSummary.problemStatement.length).toBeGreaterThan(10);
+    expect(snap.projectSummary.solution.length).toBeGreaterThan(10);
+    expect(snap.projectSummary.techStack.some((b) => b.label.includes("Next.js"))).toBe(true);
+    expect(snap.projectSummary.flowStages.length).toBeGreaterThanOrEqual(3);
   });
 
   it("analyzes a React + Vite project with hooks and circular imports without infinite loops", () => {

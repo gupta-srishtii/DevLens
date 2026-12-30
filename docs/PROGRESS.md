@@ -1,5 +1,13 @@
 # Progress
 
+## 2026-12-30 — Explain-First Dashboard, Colorful Flowchart, Cleanup & Vercel Readiness
+
+- Removed dead/orphaned files (`src/components/landing-map.tsx`, `src/components/impact/*`, `src/app/lab/*`, `src/app/impact.css`, `docs/V2_AUDIT.md`, `docs/ROADMAP.md`) while preserving all active libraries and test suites.
+- Added `src/lib/intelligence/project-summary.ts` and `ProjectOverviewCard` to explain What the project is, Problem Statement, Solution, Key Features, and color-coded Tech Stack Badges at the top of `/repo/[owner]/[repo]`.
+- Added `ProjectFlowchart` (`@xyflow/react`) with color-coded layers (Cyan Frontend, Blue API, Emerald Services, Amber Data/Config, Violet External/Tests), clickable nodes with file/code evidence, pan/zoom/reset controls, and Easy Flowchart vs. Technical Architecture toggle.
+- Hardened unauthenticated GitHub rate limits via bounded file budgets (<=18 blobs without a token) and `src/lib/github/blob-cache.ts` shared across `/api/intelligence` and `/api/files`.
+- Refined landing page with subtle fluid surface motion, crisp microcopy, `data-scroll-behavior="smooth"`, and step-by-step loading states.
+
 ## 2026-12-27 — DevLens V2: Repo Intelligence, Visual Diagrams, Repo Revival & Push Guardian
 
 - Preserved all 41 V1 commits (`main`) and 3 V2 AST commits (`feat/change-impact-lab`), plus uncommitted Change Impact Lab files, and created dedicated branch `feature/devlens-v2`.

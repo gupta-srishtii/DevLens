@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { github, GitHubError, repoPath } from "./client";
 import { contentSchema, repoSchema } from "./schemas";
+import { cachePublicFile, getCachedPublicFile } from "./blob-cache";
 import type { RepositoryRef } from "../repository";
 
 export async function repositoryContents(
@@ -9,6 +10,18 @@ export async function repositoryContents(
   path: string,
   options: { token?: string; allowPrivate?: boolean } = {},
 ) {
+  if (!options.token && !options.allowPrivate && path) {
+    const cached = getCachedPublicFile(ref.fullName, path);
+    if (cached) {
+      return {
+        kind: "file" as const,
+        name: path.split("/").pop() ?? path,
+        path,
+        text: cached.text,
+        htmlUrl: cached.htmlUrl ?? `https://github.com/${ref.fullName}/blob/HEAD/${path}`,
+      };
+    }
+  }
   const repo = await github(repoPath(ref.owner, ref.repo), repoSchema, {
     token: options.token,
   });
@@ -68,6 +81,9 @@ export async function repositoryContents(
       message: "This file is binary or uses a non-UTF-8 encoding. Open it on GitHub.",
       htmlUrl: data.html_url,
     };
+  }
+  if (!repo.private) {
+    cachePublicFile(ref.fullName, data.path, text, data.html_url);
   }
   return { kind: "file" as const, name: data.name, path: data.path, text, htmlUrl: data.html_url };
 }
