@@ -1,117 +1,167 @@
 # DevLens
 
-**Understand any codebase. Maintain every repository.**
+**Understand any codebase. See how it runs. Diagnose every repository.**
 
-[![Quality](https://github.com/gupta-srishtii/DevLens/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/gupta-srishtii/DevLens/actions/workflows/ci.yml)
+[![Next.js](https://img.shields.io/badge/Next.js-16-14161A?style=flat-square&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/React-19-2563EB?style=flat-square&logo=react&logoColor=white)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-0284C7?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind-v4-059669?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![React Flow](https://img.shields.io/badge/React_Flow-13-7C3AED?style=flat-square)](https://reactflow.dev/)
+[![Mermaid](https://img.shields.io/badge/Mermaid-13-EA580C?style=flat-square)](https://mermaid.js.org/)
+[![Vercel](https://img.shields.io/badge/Deploy-Vercel-14161A?style=flat-square&logo=vercel&logoColor=white)](https://vercel.com/)
 
-![DevLens landing page](docs/screenshots/landing.png)
+DevLens is a story-first codebase intelligence studio, interactive architecture canvas, and health checker for public GitHub repositories. Paste any repository URL to immediately see **what the project actually is**, **how requests flow step by step**, **what to improve or build next**, and **what needs fixing before you ship** — without login or manual setup.
 
-DevLens is a developer-first codebase intelligence and repository maintenance platform built with Next.js App Router, strict TypeScript, React Flow, Mermaid, and the GitHub REST & App APIs.
+---
 
-## Two Core Pillars
+## Problem -> Solution
 
-### 1. Repo Intelligence (Public Without Login)
+```text
++------------------------------------------+      +----------------------------------------------+
+| Traditional GitHub / Repo Tools          |      | DevLens Visual Studio                        |
++------------------------------------------+      +----------------------------------------------+
+| 1. Opens on raw files, star counts &     | ---> | 1. Explains What It Is, Problem & Solution   |
+|    contributor tables                    |      |    first with a "Start Reading Here" path    |
+| 2. Forces manual guesswork across nested | ---> | 2. Animated Play/Step Execution Stage +      |
+|    folders and config manifests          |      |    Drawable Canvas (Sticky Notes, Arrows,    |
+|                                          |      |    Learning Path Highlight, PNG/SVG/JSON)    |
+| 3. Hides real health issues & lacks      | ---> | 3. Repo Doctor + Upgrade Advisor with cited  |
+|    actionable onboarding guidance        |      |    findings & copyable build prompts         |
++------------------------------------------+      +----------------------------------------------+
+```
 
-Paste any public GitHub URL or `owner/name` to understand an unfamiliar repository without cloning it:
+---
 
-- **Repository Discovery:** Languages, frameworks, manifests, lockfiles, entry points, API routes, configuration files, and tests across selected branches.
-- **3-Pane Resizable Workspace (`/repo/[owner]/[repo]` & `/demo`):** Searchable file explorer, center analytical views, and contextual explanations with syntax-highlighted source previews.
-- **Interactive Visual Diagrams:** React Flow architecture & file dependency graphs (zoom, pan, filter, expand modules, JSON export) plus evidence-backed Mermaid system architecture, API route flow, execution flow, and sequence diagrams (`.svg` & `.mmd` export).
-- **Smart File Explanations & Optional AI Engine:** Deterministic beginner-friendly + technical explanations with line references and reverse dependents, plus an optional provider-independent, schema-validated AI explanation layer with strict evidence grounding.
-- **Analytics, Comparison & Developer Workflow:** 30/60/90-day commit activity, contributor filters, sanitized README insights, side-by-side repository comparison (`/compare`), ZIP archive download, HTTPS/SSH clone copy, and VS Code/Cursor instructions.
-
-### 2. Repo Revival & Push Guardian (GitHub Auth for Private & Monitored Repos)
-
-Connect your own GitHub account via a minimum-permission PKCE OAuth / GitHub App flow (`/auth`):
-
-- **Repo Revival (`/health`):** Evidence-backed diagnostic engine detecting broken relative imports, undeclared/unpinned/advisory-flagged dependencies, missing tests, missing README/setup sections, missing CI/gitignore, oversized or unreferenced modules, and secret patterns — complete with reproducible category scores, before/after commit deltas, suggested patches, and `.md`/`.json` report exports.
-- **Push Guardian (`/guardian`):** Opt-in continuous monitoring via signed GitHub App webhooks (`/api/webhooks/github`) with `X-Hub-Signature-256` HMAC verification, delivery replay deduplication, changed-file static checks, GitHub Check Run reporting, and historical alert logs.
-
-## Architecture Overview
+## How DevLens Works (System Architecture)
 
 ```mermaid
 flowchart LR
-  UI["Developer Workspace (React Flow, Mermaid, 3-Pane Explorer)"] --> API["Next.js App Router APIs"]
-  API --> Guard["Zod Validation, AES-256-GCM Sessions, CSRF, Rate Guard"]
-  Guard --> Intel["Repo Intelligence & Diagram Engine (AST)"]
-  Guard --> Revival["Repo Revival Diagnostics"]
-  Guard --> Guardian["Push Guardian Webhook Scanner"]
-  Intel --> GitHub["GitHub REST & App APIs"]
-  Revival --> GitHub
-  Guardian --> GitHub
+  Input["GitHub Repo URL / Demo Fixture"] --> Loader["Repo Storyboard Loader (Tree -> Entrypoints -> Flow -> Advice)"]
+  Loader --> API1["GET /api/intelligence (Commit-Pinned AST & Summary Engine)"]
+  Loader --> API2["GET /api/analyze (Metadata, README, Tree & Telemetry)"]
+  Loader --> API3["GET /api/revival (Repo Doctor Checks)"]
+
+  API1 --> Story["Story Strip (PS / Solution / How It Works / TL;DR Path)"]
+  API1 --> Stage["Animated Flow Stage (Play / Pause / Step Controls)"]
+  API1 --> Canvas["Drawable React Flow Studio (Drag / Arrows / Sticky Notes / Export)"]
+  API1 --> Advisor["Upgrade & Ideas Advisor (Gaps / Prompts / Roadmap)"]
+  API3 --> Doctor["Repo Doctor (Circular Imports / Secrets / Scripts / Fix Steps)"]
+  API2 --> Telemetry["Collapsible Raw GitHub Telemetry Drawer + Docs + Explorer"]
 ```
+
+### Repo Analysis Pipeline
+
+```mermaid
+sequenceDiagram
+  participant User as Developer / Student
+  participant Studio as DevLens Story Studio
+  participant Engine as AST + Summary Engine
+  participant GitHub as GitHub REST API
+
+  User->>Studio: Paste public GitHub URL or open /demo
+  Studio->>GitHub: Fetch repository metadata, branches & recursive tree
+  GitHub-->>Studio: Commit-pinned tree entries, manifests & README
+  Studio->>Engine: Parse TS/JS/Python AST symbols, routes & local edges
+  Engine-->>Studio: Story Summary, Flow Stages, Diagrams & Advisor Prompt Ideas
+  Studio-->>User: Interactive Storyboard, Editable Canvas & Exportable Poster (PNG/SVG/JSON)
+```
+
+---
+
+## Core Features
+
+| Feature                               | What It Does                                                                                                                                                                                                                                                                | Works Without Login?   |
+| :------------------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------- |
+| **Story-First Explainer**             | Synthesizes plain-English **What This Repo Is**, **Problem It Solves**, **Solution**, **How It Runs**, **Tech Stack Badges**, and a **Start Reading Here** file path from inspected files & README (with source citations).                                                 | Yes                    |
+| **Animated Flow Stage**               | Cartoon-clean interactive stepper (`Play`, `Pause`, `Prev`, `Next`, `Reset`) tracing data flow through frontend, API, services, storage, and output with clickable file chips.                                                                                              | Yes                    |
+| **Drawable Flow Canvas**              | Powered by `@xyflow/react`: drag modules, draw custom arrows between handles, add/edit multi-color Sticky Notes, highlight the Learning Path, switch `Easy Flowchart` vs `Technical Architecture`, reset layout, and export **PNG**, **SVG**, or **JSON**.                  | Yes                    |
+| **Upgrade & Ideas Advisor**           | Flags concrete gaps (missing tests, monolithic files, missing error boundaries, CI gaps), suggests stack-tailored next features with one-click **Copy Build Prompt**, and orders a **Beginner -> Intermediate -> Architecture** reading roadmap.                            | Yes                    |
+| **Repo Doctor (`/health`)**           | Static diagnostics checking broken local imports, circular import loops, tracked `.env` files, literal secret patterns, missing `.env.example`, placeholder npm scripts, missing entrypoints, duplicate module names, and dependency advisories. Exports `.md` and `.json`. | Yes (Public repos)     |
+| **Compare & Explorer**                | Side-by-side comparison (`/compare`), interactive file tree + code viewer, sanitized README docs viewer, and Mermaid sequence/API/architecture diagrams (`.mmd` / `.svg`).                                                                                                  | Yes                    |
+| **Warm Poster Light & Obsidian Dark** | Default high-contrast Warm Studio Light theme (`#FBF9F5` canvas, `#14161A` ink, cobalt/coral/mint/violet highlights) with persistent toggle to Obsidian Studio Dark (`#0E1117`).                                                                                            | Yes                    |
+| **GitHub Auth & Push Guardian**       | Optional private-repo PKCE OAuth (` /auth`) and signed webhook Push Guardian (`/guardian`), hidden from primary navigation unless GitHub App credentials are configured on the server.                                                                                      | Optional Server Config |
+
+---
 
 ## Tech Stack
 
-| Layer           | Technology                                                                                     |
-| --------------- | ---------------------------------------------------------------------------------------------- |
-| Application     | Next.js 16 App Router, React 19, strict TypeScript                                             |
-| Visual Diagrams | React Flow (`@xyflow/react`), Mermaid (strict security mode), Recharts                         |
-| Code & Docs     | TypeScript Compiler AST, Python static parser, `highlight.js`, `react-markdown` + `remark-gfm` |
-| Styling & UI    | Tailwind CSS 4, dark/light theme tokens, Radix primitives, Motion for React, Lucide icons      |
-| Security & Auth | AES-256-GCM HttpOnly sessions, PKCE OAuth, GitHub App JWT (`RS256`), HMAC-SHA256 webhooks, Zod |
-| Testing         | Vitest, React Testing Library, Playwright + Microsoft Edge/Chromium, `@axe-core/playwright`    |
+| Layer                     | Technology                                     | Role in DevLens                                                                      |
+| :------------------------ | :--------------------------------------------- | :----------------------------------------------------------------------------------- |
+| **Framework & Routing**   | Next.js 16 (App Router) & React 19             | SSR/client studio routes & server-side GitHub API endpoints                          |
+| **Language & Validation** | TypeScript 5.9 (strict) & Zod 4                | Schema-validated API boundaries and typed engine models                              |
+| **Styling & Motion**      | Tailwind CSS v4, custom Studio tokens & Motion | Warm Poster Studio Light / Obsidian Dark themes (`prefers-reduced-motion` aware)     |
+| **Interactive Diagrams**  | `@xyflow/react` 13 & Mermaid 13                | Drawable module/sticky-note canvas, custom SVG/PNG poster exporter, Mermaid diagrams |
+| **Static Analysis**       | TypeScript Compiler AST + Python parser        | Commit-pinned import resolution, cycle checks, symbol extraction & route detection   |
+| **Code & Docs Viewers**   | Highlight.js, `react-markdown`, `remark-gfm`   | Syntax-highlighted source inspection and sanitized Markdown docs                     |
+| **Quality & Testing**     | Vitest, Testing Library, Playwright & Axe      | Unit/integration specs, accessibility audits, and browser E2E flows                  |
 
-## Run Locally
+---
 
-Use **Node.js 22+** (Node 24 recommended).
+## Quick Start (Local Development)
 
-```sh
-git clone https://github.com/gupta-srishtii/DevLens.git
-cd DevLens
+```bash
+# 1. Install dependencies from package-lock.json
 npm ci
+
+# 2. (Optional) Copy env template — public analysis works with zero env vars required
 cp .env.example .env.local
+
+# 3. Start local studio at http://127.0.0.1:3000
 npm run dev
-```
 
-Open [http://127.0.0.1:3000](http://127.0.0.1:3000). On Windows PowerShell, use `npm.cmd` and `Copy-Item .env.example .env.local`.
-
-### Environment Configuration
-
-- Public repository analysis requires **no** environment variables (`GITHUB_TOKEN` is optional for higher GitHub REST rate limits).
-- For private repositories and Push Guardian webhooks, configure the GitHub App variables described in [docs/GITHUB_APP_SETUP.md](docs/GITHUB_APP_SETUP.md).
-- For optional AI explanations, set `DEVLENS_AI_PROVIDER` and `DEVLENS_AI_API_KEY` on the server; private repositories are never sent to external AI providers without explicit consent.
-
-## Screenshots
-
-![Repository dashboard](docs/screenshots/dashboard.png)
-
-![3-pane Repo Intelligence workspace](docs/screenshots/intelligence-workspace.png)
-
-![Repo Revival diagnostics](docs/screenshots/revival.png)
-
-![Repository comparison](docs/screenshots/comparison.png)
-
-## Documentation Map
-
-- [Beginner Onboarding Guide (Hinglish)](START_HERE.md)
-- [Product Vision](docs/PRODUCT_VISION.md)
-- [Existing Features & Gap Analysis](docs/EXISTING_FEATURES.md)
-- [System Architecture](docs/ARCHITECTURE.md)
-- [Repo Intelligence Engine](docs/REPO_INTELLIGENCE.md)
-- [Diagram Engine](docs/DIAGRAM_ENGINE.md)
-- [Repo Revival Diagnostics](docs/REPO_REVIVAL.md)
-- [Push Guardian](docs/PUSH_GUARDIAN.md)
-- [GitHub App Setup](docs/GITHUB_APP_SETUP.md)
-- [Authentication & Security](docs/AUTHENTICATION_SECURITY.md)
-- [Testing Guide](docs/TESTING.md)
-- [Deployment Guide](docs/DEPLOYMENT.md)
-- [Demo Script](docs/DEMO_SCRIPT.md) & [Product Pitch](docs/PITCH.md)
-
-## Quality & Testing
-
-```sh
-npm run format:check
+# 4. Run full verification (lint, typecheck, unit tests, production build)
 npm run lint
 npm run typecheck
 npm test
 npm run build
-npm run test:e2e
 ```
 
-## Security & Scope Boundaries
+---
 
-- DevLens never executes repository code, scripts, or package hooks on the server.
-- DevLens never modifies repository files automatically or exposes tokens in browser bundles, `localStorage`, or exported reports.
-- AST symbol/import parsing currently targets TypeScript, JavaScript, and Python; other languages are reported honestly with file metadata and raw preview.
-- Multi-instance production deployments should attach a shared database/queue adapter (see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)) and edge rate limiting.
+## Environment Variables (`.env.example`)
+
+Public repository intelligence, Story & Canvas Studio, Advisor, Comparison, and Repo Doctor work out of the box with **no required keys**. Add variables in `.env.local` (or Vercel Project Settings) only when you want higher rate limits or optional server features:
+
+| Variable                                                                                                                                         | Required?              | Purpose                                                                                 |
+| :----------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------- | :-------------------------------------------------------------------------------------- |
+| `GITHUB_TOKEN`                                                                                                                                   | Optional (Recommended) | Raises server-side GitHub REST rate limit from 60 to 5,000 requests/hour                |
+| `NEXT_PUBLIC_SITE_URL`                                                                                                                           | Optional               | Canonical URL for OpenGraph metadata (defaults cleanly on Vercel)                       |
+| `DEVLENS_AI_PROVIDER` / `DEVLENS_AI_API_KEY`                                                                                                     | Optional               | Enables optional schema-validated LLM narrative layer (`openai`, `gemini`, `anthropic`) |
+| `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_WEBHOOK_SECRET`, `DEVLENS_SESSION_SECRET` | Optional               | Unlocks private-repo OAuth (`/auth`) and signed webhook Push Guardian (`/guardian`)     |
+
+---
+
+## Deploy on Vercel
+
+[vercel.json](./vercel.json) is preconfigured for Linux production builds (`npm ci`, `npm run build`) and extended serverless timeouts on `/api/analyze`, `/api/intelligence`, `/api/revival`, `/api/files`, `/api/download`, `/api/guardian/scan`, and `/api/webhooks/github`.
+
+1. Connect the `gupta-srishtii/DevLens` GitHub repository in **Vercel** (`main` branch, Next.js framework preset).
+2. Add `GITHUB_TOKEN` (and `NEXT_PUBLIC_SITE_URL`) under **Settings -> Environment Variables** if you expect heavy public traffic.
+3. Click **Deploy** — pushing new commits to `main` automatically triggers Vercel production redeploys.
+
+---
+
+## Repository Structure
+
+```text
+src/
+├── app/
+│   ├── api/                 # Server routes (intelligence, analyze, revival, files, download, auth, webhooks)
+│   ├── compare/             # Side-by-side repository comparison page
+│   ├── demo/                # Deterministic interactive fixture studio
+│   ├── health/              # Repo Doctor standalone diagnostics page
+│   ├── methodology/         # Transparent data sources & checklist methodology
+│   └── repo/[owner]/[repo]/ # Primary Story & Flow workspace route
+├── components/
+│   ├── diagrams/            # AnimatedFlowStage, Drawable ProjectFlowchart, MermaidViewer, ReactFlowGraph
+│   ├── revival/             # Repo Doctor workspace UI
+│   ├── ui/                  # Theme-aware Button, Panel, Tabs primitives
+│   └── workspace/           # Story Overview Card, AdvisorPanel, 3-pane IntelligenceWorkspace, CodeViewer
+└── lib/
+    ├── ai/                  # Provider-independent server AI summary adapter
+    ├── auth/                # PKCE OAuth & encrypted session helpers
+    ├── diagrams/            # Canvas SVG/PNG poster exporter
+    ├── github/              # Bounded REST client, tree/blob readers & Zod schemas
+    ├── intelligence/        # AST engine, project summary synthesizer, advisor, languages & diagrams
+    └── revival/             # Repo Doctor rules (cycles, tracked .env, secrets, scripts) & exporters
+```

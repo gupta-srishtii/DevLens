@@ -557,6 +557,163 @@ export function runRepoRevival(
     }
   }
 
+  // 7. Tracked .env files committed in repository tree
+  const committedEnv = allPaths.filter((p) => {
+    const base = p.split("/").pop()?.toLowerCase() ?? "";
+    return (
+      base === ".env" ||
+      (base.startsWith(".env.") &&
+        !base.endsWith(".example") &&
+        !base.endsWith(".sample") &&
+        !base.endsWith(".template"))
+    );
+  });
+  for (const envPath of committedEnv) {
+    findings.push({
+      id: `committed-env-${envPath}`,
+      severity: "critical",
+      status: "confirmed",
+      category: "security",
+      title: `Environment file "${envPath}" is tracked in Git`,
+      filePath: envPath,
+      evidence: `${envPath} appears directly in the commit-pinned Git tree.`,
+      explanation:
+        "Committed .env files often leak API secrets, database URLs, and session keys publicly.",
+      impact:
+        "Anyone cloning or viewing the repository can read credentials contained in this file.",
+      recommendedFix:
+        "Remove the file from Git tracking (git rm --cached), add .env* to .gitignore, rotate exposed keys, and keep only .env.example committed.",
+      confidence: "high",
+      detectionMethod: "Commit tree filename security audit",
+    });
+  }
+
+  // 8. Circular local import cycle detection (bounded DFS)
+  const adj = new Map<string, string[]>();
+  for (const edge of snapshot.edges) {
+    if (edge.typeOnly) continue;
+    adj.set(edge.from, [...(adj.get(edge.from) ?? []), edge.to]);
+  }
+  const seenCycles = new Set<string>();
+  const visiting = new Set<string>();
+  const visitedNodes = new Set<string>();
+  const stack: string[] = [];
+
+  function findCycles(node: string) {
+    if (seenCycles.size >= 5) return;
+    visiting.add(node);
+    stack.push(node);
+    for (const next of adj.get(node) ?? []) {
+      if (visiting.has(next)) {
+        const start = stack.indexOf(next);
+        if (start >= 0) {
+          const cycle = [...stack.slice(start), next];
+          const canon = [...cycle.slice(0, -1)].sort().join("->");
+          if (!seenCycles.has(canon)) {
+            seenCycles.add(canon);
+            findings.push({
+              id: `circular-import-${seenCycles.size}`,
+              severity: "medium",
+              status: "confirmed",
+              category: "imports",
+              title: `Circular module import detected (${cycle.length - 1} files)`,
+              filePath: next,
+              evidence: `Import cycle: ${cycle.join(" -> ")}`,
+              explanation:
+                "Circular runtime imports can leave exported bindings uninitialized depending on evaluation order.",
+              impact: "Causes intermittent runtime errors and tightly couples modules together.",
+              recommendedFix:
+                "Extract shared types or helpers into a neutral module imported by both files.",
+              confidence: "high",
+              detectionMethod: "AST module dependency graph DFS",
+            });
+          }
+        }
+      } else if (!visitedNodes.has(next)) {
+        findCycles(next);
+      }
+    }
+    stack.pop();
+    visiting.delete(node);
+    visitedNodes.add(node);
+  }
+  for (const node of adj.keys()) {
+    if (!visitedNodes.has(node)) findCycles(node);
+  }
+
+  // 9. Broken package scripts, missing entrypoints & duplicate module basenames
+  if (rootManifest?.ecosystem === "node") {
+    const testScript = rootManifest.scripts.test ?? "";
+    if (/no test specified/i.test(testScript)) {
+      findings.push({
+        id: "placeholder-test-script",
+        severity: "medium",
+        status: "warning",
+        category: "tests",
+        title: "package.json still uses a failing placeholder test script",
+        filePath: rootManifest.path,
+        evidence: `"test": "${testScript}"`,
+        explanation: "The default npm init placeholder test script exits with error code 1.",
+        impact: "npm test fails unconditionally until replaced with a real test command.",
+        recommendedFix:
+          'Update "test" script in package.json to a real runner (e.g. "vitest run").',
+        confidence: "high",
+        detectionMethod: "package.json scripts inspection",
+      });
+    }
+    if (
+      snapshot.entryPoints.length === 0 &&
+      snapshot.coverage.listedFiles > 0 &&
+      !snapshot.frameworks.some((f) => f.name === "Next.js")
+    ) {
+      findings.push({
+        id: "missing-entrypoint",
+        severity: "low",
+        status: "potential",
+        category: "configuration",
+        title: "No standard entrypoint file detected in root or src/",
+        filePath: rootManifest.path,
+        evidence: `No index/main/server/app entrypoint matched across ${snapshot.coverage.listedFiles} tree files.`,
+        explanation:
+          "Projects without an obvious entrypoint take longer for contributors and tooling to boot.",
+        impact: "Unclear startup target for local execution or deployment.",
+        recommendedFix:
+          'Ensure package.json declares "main" / "scripts.start" or keep a clear index/main entrypoint.',
+        confidence: "medium",
+        detectionMethod: "Tree entrypoint role check",
+      });
+    }
+  }
+
+  // Flag duplicate source filenames outside framework routing conventions (page/layout/route/index/test)
+  const basenameMap = new Map<string, string[]>();
+  for (const file of snapshot.files) {
+    if (file.status !== "analyzed" || file.role === "test" || file.role === "manifest") continue;
+    const base = file.path.split("/").pop()?.toLowerCase() ?? "";
+    if (!base || /^(?:index|page|layout|route|loading|error|not-found)\./.test(base)) continue;
+    basenameMap.set(base, [...(basenameMap.get(base) ?? []), file.path]);
+  }
+  for (const [base, dupPaths] of basenameMap) {
+    if (dupPaths.length >= 2) {
+      findings.push({
+        id: `duplicate-module-${base}`,
+        severity: "info",
+        status: "suggestion",
+        category: "code-quality",
+        title: `Duplicate module filename "${base}" (${dupPaths.length} locations)`,
+        filePath: dupPaths[0]!,
+        evidence: `Found identically named modules at: ${dupPaths.slice(0, 4).join(", ")}`,
+        explanation:
+          "Duplicate module names across folders can indicate copy-pasted helpers or confusing imports.",
+        impact: "Makes IDE auto-imports ambiguous and risks diverging copies of logic.",
+        recommendedFix:
+          "Consolidate shared logic into a single module or give each file a more specific role name.",
+        confidence: "medium",
+        detectionMethod: "Tree basename collision check",
+      });
+    }
+  }
+
   // Compute reproducible category scores
   const categoryScores: CategoryScore[] = CATEGORY_META.map((meta) => {
     const catFindings = findings.filter((f) => f.category === meta.category);

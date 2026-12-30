@@ -149,13 +149,54 @@ export type ProjectFlowStage = {
   summary: string;
 };
 
+export type ProjectReadingStep = {
+  path: string;
+  label: string;
+  reason: string;
+};
+
 export type ProjectSummary = {
   whatIsIt: string;
   problemStatement: string;
   solution: string;
+  howItWorks: string;
   keyFeatures: string[];
   techStack: TechBadge[];
   flowStages: ProjectFlowStage[];
+  startReadingHere: ProjectReadingStep[];
+  citations: string[];
+};
+
+export type AdvisorImprovement = {
+  id: string;
+  priority: "high" | "medium" | "low";
+  area: "tests" | "architecture" | "reliability" | "ci-dx" | "security";
+  title: string;
+  rationale: string;
+  evidenceFiles: string[];
+  actionStep: string;
+};
+
+export type AdvisorFeatureIdea = {
+  id: string;
+  title: string;
+  fitReason: string;
+  targetStack: string;
+  complexity: "Quick Win" | "Medium" | "Deep Build";
+  implementationPrompt: string;
+};
+
+export type LearningRoadmapTier = {
+  level: "Beginner" | "Intermediate" | "Architecture";
+  goal: string;
+  files: { path: string; why: string }[];
+};
+
+export type AdvisorReport = {
+  improvements: AdvisorImprovement[];
+  nextFeatures: AdvisorFeatureIdea[];
+  learningRoadmap: LearningRoadmapTier[];
+  evidenceSummary: string;
 };
 
 export type IntelligenceSnapshot = {

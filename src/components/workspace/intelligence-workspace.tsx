@@ -283,7 +283,7 @@ export function IntelligenceWorkspace({
               className="lab-source-link"
               style={{ marginBlock: 0 }}
             >
-              Run Repo Revival →
+              Run Repo Doctor →
             </Link>
           </div>
 

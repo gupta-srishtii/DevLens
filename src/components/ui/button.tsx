@@ -4,16 +4,18 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4",
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-all disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4",
   {
     variants: {
       variant: {
-        default: "bg-primary text-[#071c23] hover:bg-[#a0f2ec]",
+        default:
+          "border-[1.5px] border-[var(--dev-ink)] bg-[var(--primary)] text-[var(--primary-foreground)] shadow-[var(--dev-poster-shadow-sm)] hover:opacity-92",
         outline:
-          "border border-border bg-[#111b2b] text-foreground hover:border-[#52627b] hover:bg-[#172337]",
-        ghost: "text-muted-foreground hover:bg-white/5 hover:text-foreground",
+          "border-[1.5px] border-[var(--dev-border-strong)] bg-[var(--dev-surface)] text-[var(--dev-text)] shadow-[var(--dev-poster-shadow-sm)] hover:bg-[var(--dev-surface-2)]",
+        ghost:
+          "text-[var(--dev-muted)] hover:bg-[var(--dev-surface-2)] hover:text-[var(--dev-text)]",
       },
-      size: { default: "py-2.5", sm: "min-h-9 px-3 py-1.5", icon: "size-11 p-0" },
+      size: { default: "py-2.5", sm: "min-h-9 px-3 py-1.5 text-xs", icon: "size-11 p-0" },
     },
     defaultVariants: { variant: "default", size: "default" },
   },

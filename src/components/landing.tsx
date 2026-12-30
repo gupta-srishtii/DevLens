@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Bell, Github, Layers3, Lock, Play, Wrench } from "lucide-react";
+import { Github, Lightbulb, Play, Stethoscope, Workflow } from "lucide-react";
 import { Header } from "./navigation";
 import { RepoInput } from "./repo-input";
 import { Reveal } from "./reveal";
@@ -12,11 +12,10 @@ export function Landing() {
     <>
       <Header />
       <main id="main" className="fluid-stage">
-        <div className="fluid-veil" aria-hidden="true" />
         <section className="hero hero-compact section-wrap" id="explore">
           <Reveal className="hero-copy">
             <div className="hero-eyebrow">
-              <span className="eyebrow-line" /> CODEBASE INTELLIGENCE &amp; GUARDIAN
+              <span className="eyebrow-line" /> VISUAL CODEBASE EXPLAINER &amp; FLOW STUDIO
             </div>
             <h1 className="hero-title-clean">
               Understand any codebase.
@@ -26,8 +25,9 @@ export function Landing() {
               </span>
             </h1>
             <p className="hero-sub-clean">
-              Paste a public GitHub URL to get a plain-English project breakdown, color-coded
-              execution flowchart, and interactive code map in seconds.
+              Paste a GitHub repository URL to get a human-readable Problem &amp; Solution story,
+              animated request flowchart, drawable architecture canvas, and Repo Doctor health check
+              — no account required.
             </p>
 
             <div className="hero-search-inline">
@@ -40,66 +40,72 @@ export function Landing() {
               </div>
             </div>
 
-            <div className="impact-hero-actions" style={{ marginBlock: "18px 0" }}>
+            <div className="impact-hero-actions">
               <Button asChild>
                 <Link href="/demo">
                   <Play />
-                  Try Interactive Demo
+                  Try Interactive Studio
                 </Link>
               </Button>
               <Button variant="outline" asChild>
-                <Link href="/auth">
-                  <Lock />
-                  Connect GitHub
+                <Link href="/health">
+                  <Stethoscope />
+                  Open Repo Doctor
                 </Link>
               </Button>
             </div>
           </Reveal>
 
-          <Reveal className="hero-visual" delay={0.1}>
+          <Reveal className="hero-visual" delay={0.08}>
             <ArchitecturePreview />
           </Reveal>
         </section>
 
         <section className="section-wrap minimal-pillars">
           <Reveal className="dev-pillars" delay={0.05}>
-            <article className="dev-pillar-card fluid-card">
+            <article className="dev-pillar-card tint-blue">
               <div className="pillar-row-head">
-                <Layers3 size={18} />
-                <h2>Explain the Project First</h2>
-                <span className="sev-badge">No login</span>
+                <Workflow size={18} />
+                <h2>Story &amp; Drawable Canvas</h2>
               </div>
               <p>
-                Problem statement, solution, key features, and a color-coded React Flow execution
-                diagram backed by real files.
+                Plain-English overview, step-by-step Play/Pause execution explainer, sticky notes,
+                custom arrows, learning path highlight, and PNG/SVG/JSON export.
               </p>
-              <div className="dev-pillar-links">
-                <Link href="/demo" className="lab-source-link" style={{ marginBlock: 0 }}>
-                  Explore workspace →
+              <Link href="/demo" className="lab-source-link" style={{ marginBlock: "auto 0" }}>
+                Launch interactive demo →
+              </Link>
+            </article>
+
+            <article className="dev-pillar-card tint-green">
+              <div className="pillar-row-head">
+                <Lightbulb size={18} />
+                <h2>Upgrade &amp; Ideas Advisor</h2>
+              </div>
+              <p>
+                Identifies missing tests, oversized modules, and next high-value features with
+                copyable implementation prompts and a 3-tier reading roadmap.
+              </p>
+              <Link href="/demo" className="lab-source-link" style={{ marginBlock: "auto 0" }}>
+                Inspect advisor output →
+              </Link>
+            </article>
+
+            <article className="dev-pillar-card tint-coral">
+              <div className="pillar-row-head">
+                <Stethoscope size={18} />
+                <h2>Repo Doctor &amp; Compare</h2>
+              </div>
+              <p>
+                Detects circular imports, tracked .env secrets, failing npm scripts, and broken
+                imports — plus honest side-by-side repository comparison.
+              </p>
+              <div style={{ display: "flex", gap: 14, marginTop: "auto" }}>
+                <Link href="/health" className="lab-source-link" style={{ marginBlock: 0 }}>
+                  Repo Doctor →
                 </Link>
                 <Link href="/compare" className="lab-source-link" style={{ marginBlock: 0 }}>
                   Compare repos →
-                </Link>
-              </div>
-            </article>
-
-            <article className="dev-pillar-card fluid-card">
-              <div className="pillar-row-head">
-                <Wrench size={18} />
-                <h2>Repo Revival &amp; Guardian</h2>
-                <span className="sev-badge">Public &amp; Private</span>
-              </div>
-              <p>
-                Diagnose broken imports, dependency risks, and secret leaks — plus Push Guardian
-                alerts on PRs.
-              </p>
-              <div className="dev-pillar-links">
-                <Link href="/health" className="lab-source-link" style={{ marginBlock: 0 }}>
-                  Repo Revival →
-                </Link>
-                <Link href="/guardian" className="lab-source-link" style={{ marginBlock: 0 }}>
-                  <Bell size={13} />
-                  Push Guardian →
                 </Link>
               </div>
             </article>
@@ -108,7 +114,7 @@ export function Landing() {
       </main>
       <footer className="landing-footer section-wrap">
         <Brand />
-        <p>Understand any codebase. Maintain every repository.</p>
+        <p>Story-first codebase intelligence. Visual flow canvas. Zero fake metrics.</p>
         <Link href="/methodology">Methodology</Link>
         <a
           href="https://github.com/gupta-srishtii/DevLens"

@@ -11,11 +11,11 @@ import {
   Menu,
   Moon,
   ScanLine,
+  Stethoscope,
   Sun,
-  Wrench,
   X,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Brand } from "./brand";
 import { Button } from "./ui/button";
 import { motion } from "motion/react";
@@ -36,8 +36,29 @@ function ThemeToggle() {
   );
 }
 
+function useGitHubAppReady() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/session")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body) => {
+        if (active && body && (body.authenticated || body.app?.configured)) {
+          setReady(true);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+  return ready;
+}
+
 export function Header() {
   const [open, setOpen] = useState(false);
+  const authReady = useGitHubAppReady();
+
   return (
     <header className="site-header">
       <div className="site-header-inner">
@@ -51,20 +72,24 @@ export function Header() {
             Explore
           </Link>
           <Link href="/demo" onClick={() => setOpen(false)}>
-            Demo
+            Interactive Demo
           </Link>
           <Link href="/health" onClick={() => setOpen(false)}>
-            Repo Revival
-          </Link>
-          <Link href="/guardian" onClick={() => setOpen(false)}>
-            Push Guardian
+            Repo Doctor
           </Link>
           <Link href="/compare" onClick={() => setOpen(false)}>
             Compare
           </Link>
-          <Link href="/auth" onClick={() => setOpen(false)}>
-            GitHub Auth
-          </Link>
+          {authReady && (
+            <>
+              <Link href="/guardian" onClick={() => setOpen(false)}>
+                Push Guardian
+              </Link>
+              <Link href="/auth" onClick={() => setOpen(false)}>
+                GitHub Auth
+              </Link>
+            </>
+          )}
         </nav>
         <div className="header-actions">
           <ThemeToggle />
@@ -103,33 +128,43 @@ export function AppShell({
 }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
+  const authReady = useGitHubAppReady();
+
   const links = [
     { href: "/", label: "Explore repositories", icon: <ScanLine size={18} /> },
     {
-      href: repository ? `/repo/${repository}` : "/demo",
-      label: "Repo Intelligence",
+      href: repository && !repository.startsWith("fixture/") ? `/repo/${repository}` : "/demo",
+      label: "Story & Canvas Studio",
       icon: <LayoutDashboard size={18} />,
     },
     {
-      href: repository ? `/health?repo=${encodeURIComponent(repository)}` : "/health",
-      label: "Repo Revival",
-      icon: <Wrench size={18} />,
+      href:
+        repository && !repository.startsWith("fixture/")
+          ? `/health?repo=${encodeURIComponent(repository)}`
+          : "/health",
+      label: "Repo Doctor",
+      icon: <Stethoscope size={18} />,
     },
-    { href: "/guardian", label: "Push Guardian", icon: <Bell size={18} /> },
     { href: "/compare", label: "Compare repositories", icon: <GitCompareArrows size={18} /> },
     { href: "/methodology", label: "Methodology", icon: <BookOpen size={18} /> },
-    { href: "/auth", label: "GitHub Connection", icon: <Lock size={18} /> },
+    ...(authReady
+      ? [
+          { href: "/guardian", label: "Push Guardian", icon: <Bell size={18} /> },
+          { href: "/auth", label: "GitHub Connection", icon: <Lock size={18} /> },
+        ]
+      : []),
   ];
+
   return (
     <div className="app-shell">
       <aside className={`sidebar ${open ? "is-open" : ""}`}>
         <Brand />
-        <p className="sidebar-label">WORKSPACE</p>
+        <p className="sidebar-label">STUDIO WORKSPACE</p>
         <nav aria-label="Workspace navigation" id="workspace-navigation">
           {links.map((link) => {
             const active =
               path === link.href.split("?")[0] ||
-              (path.startsWith("/repo/") && link.label === "Repo Intelligence");
+              (path.startsWith("/repo/") && link.label === "Story & Canvas Studio");
             return (
               <Link
                 key={link.label}
@@ -151,18 +186,18 @@ export function AppShell({
           </div>
           <div className="source-card">
             <Github size={19} />
-            <strong>Developer-first intelligence.</strong>
+            <strong>Explain first, verify always.</strong>
             <p>
-              Source-backed diagrams.
+              Drawable flow canvas.
               <br />
-              Verified diagnostics.
+              Evidence-cited diagnostics.
             </p>
             <a href="https://github.com/gupta-srishtii/DevLens" target="_blank" rel="noreferrer">
               View the source
             </a>
           </div>
           <span className="sidebar-version">
-            DevLens <span>v2.0</span>
+            DevLens <span>Studio</span>
           </span>
         </div>
       </aside>
@@ -184,7 +219,7 @@ export function AppShell({
             <strong>
               {repository ??
                 (path.startsWith("/health")
-                  ? "Repo Revival"
+                  ? "Repo Doctor"
                   : path.startsWith("/guardian")
                     ? "Push Guardian"
                     : path.startsWith("/auth")
@@ -192,21 +227,21 @@ export function AppShell({
                       : path === "/compare"
                         ? "Compare"
                         : path === "/demo"
-                          ? "Demo"
+                          ? "Demo Studio"
                           : "Methodology")}
             </strong>
           </span>
           <span className="topbar-note">
             <Github size={15} />
-            Understand any codebase
+            Story-first codebase studio
           </span>
         </header>
         <main id="main" className="workspace-content">
           {children}
         </main>
         <footer className="app-footer">
-          <span>Understand any codebase. Maintain every repository.</span>
-          <Link href="/methodology">Data & methodology</Link>
+          <span>Understand any codebase. Diagnose every repository.</span>
+          <Link href="/methodology">Data &amp; methodology</Link>
         </footer>
       </div>
     </div>

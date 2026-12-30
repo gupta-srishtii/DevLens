@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Download, Search, ShieldCheck, Wrench } from "lucide-react";
+import { Download, Search, ShieldCheck, Stethoscope } from "lucide-react";
 import { AppShell } from "../navigation";
 import { Button } from "../ui/button";
 import { Panel } from "../ui/panel";
@@ -26,6 +26,16 @@ export function HealthWorkspace({ initialRepo = "" }: { initialRepo?: string }) 
   const [severityFilter, setSeverityFilter] = useState("all");
   const [state, setState] = useState<State>({ status: "idle" });
   const [attempt, setAttempt] = useState(0);
+  const [authConfigured, setAuthConfigured] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/auth/session")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body) => {
+        if (body && (body.authenticated || body.app?.configured)) setAuthConfigured(true);
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!repo) return;
@@ -38,7 +48,7 @@ export function HealthWorkspace({ initialRepo = "" }: { initialRepo?: string }) 
         if (!res.ok) {
           setState({
             status: "error",
-            message: body.error ?? "Repo Revival diagnostics failed.",
+            message: body.error ?? "Repo Doctor diagnostics failed.",
             code: body.code ?? "UNKNOWN",
             retryAt: body.retryAt,
           });
@@ -50,7 +60,7 @@ export function HealthWorkspace({ initialRepo = "" }: { initialRepo?: string }) 
         if (err instanceof Error && err.name === "AbortError") return;
         setState({
           status: "error",
-          message: "Could not reach Repo Revival API.",
+          message: "Could not reach Repo Doctor API.",
           code: "NETWORK_ERROR",
         });
       });
@@ -87,17 +97,17 @@ export function HealthWorkspace({ initialRepo = "" }: { initialRepo?: string }) 
     <AppShell repository={repo || undefined}>
       <div className="workspace-title">
         <div>
-          <p className="eyebrow">REPO REVIVAL DIAGNOSTICS</p>
+          <p className="eyebrow">REPO DOCTOR · HEALTH &amp; FAILURE CHECKER</p>
           <h1>
-            Repository health & fixes<span className="cyan-period">.</span>
+            Repository health &amp; fixes<span className="cyan-period">.</span>
           </h1>
         </div>
-        <Wrench size={22} className="text-primary" />
+        <Stethoscope size={22} className="text-primary" />
       </div>
 
       <form className="lab-input-form" onSubmit={onSubmit}>
         <div>
-          <label htmlFor="revival-repo">Public or authorized private repository</label>
+          <label htmlFor="revival-repo">Check your repository (URL or owner/name)</label>
           <input
             id="revival-repo"
             value={input}
@@ -107,7 +117,7 @@ export function HealthWorkspace({ initialRepo = "" }: { initialRepo?: string }) 
         </div>
         <Button type="submit">
           <Search size={15} />
-          Run diagnostics
+          Run Repo Doctor
         </Button>
         {formError && (
           <p className="form-error" role="alert">
@@ -117,11 +127,12 @@ export function HealthWorkspace({ initialRepo = "" }: { initialRepo?: string }) 
       </form>
 
       {state.status === "idle" && (
-        <Panel title="Evidence-backed repository diagnostics" eyebrow="READY">
+        <Panel title="Check your repository before pushing" eyebrow="REPO DOCTOR">
           <p className="panel-description">
-            Inspect broken relative imports, missing or vulnerable dependencies, missing tests,
-            documentation gaps, configuration problems, and exposed secrets. DevLens never modifies
-            files automatically; every finding includes reproducible evidence and a suggested fix.
+            Flags broken relative imports, missing or circular module edges, duplicate filenames,
+            tracked .env / exposed secrets, missing .env.example, failing npm scripts, missing
+            entrypoints, and vulnerable package ranges. Every finding shows the file path, why it
+            matters, confidence, and step-by-step fixes — zero invented CVEs.
           </p>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <Button
@@ -131,20 +142,25 @@ export function HealthWorkspace({ initialRepo = "" }: { initialRepo?: string }) 
                 setRepo("vercel/ms");
               }}
             >
-              Try vercel/ms
+              Diagnose vercel/ms
             </Button>
-            <Button variant="ghost" asChild>
-              <Link href="/auth">Connect GitHub for private repos</Link>
+            <Button variant="outline" asChild>
+              <Link href="/demo">Explore Demo Studio</Link>
             </Button>
+            {authConfigured && (
+              <Button variant="ghost" asChild>
+                <Link href="/auth">Inspect private repos</Link>
+              </Button>
+            )}
           </div>
         </Panel>
       )}
 
       {state.status === "loading" && (
         <div className="lab-loading" role="status">
-          <h2>Scanning repository diagnostics…</h2>
+          <h2>Running Repo Doctor diagnostics…</h2>
           <p>
-            Checking AST imports, manifests, lockfiles, tests, CI workflows, and secret patterns.
+            Auditing AST imports, cycles, entrypoints, tracked .env risks, scripts, and CI setup.
           </p>
         </div>
       )}
@@ -163,7 +179,7 @@ export function HealthWorkspace({ initialRepo = "" }: { initialRepo?: string }) 
             <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
               <span className="lab-pill cyan">
                 <ShieldCheck size={14} />
-                Overall Score: {state.report.overallScore}/100
+                Doctor Score: {state.report.overallScore}/100
               </span>
               <span className="lab-small">
                 Commit {state.report.commitSha.slice(0, 8)} · {state.report.counts.confirmed}{" "}
@@ -171,13 +187,6 @@ export function HealthWorkspace({ initialRepo = "" }: { initialRepo?: string }) 
                 {state.report.counts.warning} warnings · {state.report.counts.suggestion}{" "}
                 suggestions
               </span>
-              {state.report.beforeAfter && (
-                <span className="lab-pill violet">
-                  Delta vs {state.report.beforeAfter.previousSha.slice(0, 7)}:{" "}
-                  {state.report.beforeAfter.scoreDelta >= 0 ? "+" : ""}
-                  {state.report.beforeAfter.scoreDelta}
-                </span>
-              )}
             </div>
             <div style={{ display: "flex", gap: 8 }}>
               <Button
@@ -252,7 +261,7 @@ export function HealthWorkspace({ initialRepo = "" }: { initialRepo?: string }) 
                       <strong>{finding.title}</strong>
                     </div>
                     <p className="lab-small" style={{ margin: 0 }}>
-                      <strong>Location:</strong>{" "}
+                      <strong>File path:</strong>{" "}
                       <code>
                         {finding.filePath}
                         {finding.line ? `:${finding.line}` : ""}
@@ -261,13 +270,13 @@ export function HealthWorkspace({ initialRepo = "" }: { initialRepo?: string }) 
                     </p>
                     <p style={{ margin: 0, fontSize: 13 }}>{finding.explanation}</p>
                     <p className="lab-small" style={{ margin: 0 }}>
+                      <strong>Why it matters:</strong> {finding.impact}
+                    </p>
+                    <p className="lab-small" style={{ margin: 0 }}>
                       <strong>Evidence:</strong> {finding.evidence}
                     </p>
                     <p className="lab-small" style={{ margin: 0 }}>
-                      <strong>Impact:</strong> {finding.impact}
-                    </p>
-                    <p className="lab-small" style={{ margin: 0 }}>
-                      <strong>Recommended fix:</strong> {finding.recommendedFix}
+                      <strong>Fix steps:</strong> {finding.recommendedFix}
                     </p>
                     {finding.suggestedPatch && (
                       <pre className="finding-patch">

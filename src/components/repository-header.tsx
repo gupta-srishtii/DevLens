@@ -9,8 +9,8 @@ import {
   GitBranch,
   GitCompareArrows,
   Github,
+  Stethoscope,
   Terminal,
-  Wrench,
 } from "lucide-react";
 import { Button } from "./ui/button";
 import { formatDate, safeGithubUrl } from "@/lib/utils";
@@ -37,7 +37,7 @@ export function RepositoryHeader({ analysis }: { analysis: Analysis }) {
     <>
       <div className="workspace-title">
         <div>
-          <p className="eyebrow">REPO INTELLIGENCE WORKSPACE</p>
+          <p className="eyebrow">STORY &amp; FLOW STUDIO WORKSPACE</p>
           <h1>
             Repository overview<span className="cyan-period">.</span>
           </h1>
@@ -45,8 +45,8 @@ export function RepositoryHeader({ analysis }: { analysis: Analysis }) {
         <div className="workspace-actions">
           <Button variant="outline" asChild>
             <Link href={`/health?repo=${encodeURIComponent(repo.full_name)}`}>
-              <Wrench />
-              Repo Revival
+              <Stethoscope />
+              Repo Doctor
             </Link>
           </Button>
           <Button

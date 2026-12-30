@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { buildIntelligenceSnapshot } from "@/lib/intelligence/engine";
+import { buildAdvisorReport } from "@/lib/intelligence/advisor";
 import { createIntelligenceDemo } from "@/lib/intelligence/demo";
+import { buildCanvasSvg } from "@/lib/diagrams/export-canvas";
 
 function makeTree(sources: Record<string, string>) {
   return Object.entries(sources).map(([path, content], idx) => ({
@@ -68,8 +70,75 @@ describe("Repo Intelligence multi-ecosystem engine", () => {
     expect(snap.projectSummary.whatIsIt).toContain("Next.js fixture");
     expect(snap.projectSummary.problemStatement.length).toBeGreaterThan(10);
     expect(snap.projectSummary.solution.length).toBeGreaterThan(10);
+    expect(snap.projectSummary.howItWorks.length).toBeGreaterThan(10);
+    expect(snap.projectSummary.startReadingHere.length).toBeGreaterThan(0);
+    expect(snap.projectSummary.citations.length).toBeGreaterThan(0);
     expect(snap.projectSummary.techStack.some((b) => b.label.includes("Next.js"))).toBe(true);
     expect(snap.projectSummary.flowStages.length).toBeGreaterThanOrEqual(3);
+
+    const advisor = buildAdvisorReport(snap);
+    expect(advisor.nextFeatures.length).toBeGreaterThan(0);
+    expect(advisor.nextFeatures[0]!.implementationPrompt).toContain("sample/nextjs");
+    expect(advisor.learningRoadmap).toHaveLength(3);
+
+    const svg = buildCanvasSvg(
+      [
+        {
+          id: "n1",
+          x: 20,
+          y: 20,
+          title: "page.tsx",
+          subtitle: "Entry",
+          tag: "FRONTEND",
+          color: "#2563EB",
+        },
+        {
+          id: "note1",
+          x: 280,
+          y: 20,
+          title: "Sticky Note",
+          subtitle: "Check validation here",
+          tag: "STICKY NOTE",
+          color: "#D97706",
+          isNote: true,
+        },
+      ],
+      [],
+      "sample/nextjs",
+      false,
+    );
+    expect(svg).toContain("<svg");
+    expect(svg).toContain("page.tsx");
+    expect(svg).toContain("Check validation here");
+  });
+
+  it("filters raw CLI commands out of synthesized Problem Statement", () => {
+    const sources = {
+      "README.md":
+        "# Quick Tool\n\n## Problem\n\n$ npm install quick-tool && npx quick-tool --init\n\n```bash\ncurl -s https://example.com | sh\n```\n",
+      "package.json": JSON.stringify({ name: "quick-tool", dependencies: { zod: "^4.0.0" } }),
+      "src/index.ts": `export function runTool() { return "ok"; }\n`,
+    };
+    const snap = buildIntelligenceSnapshot({
+      repository: "sample/quick-tool",
+      description: "Formats developer configs cleanly.",
+      defaultBranch: "main",
+      branch: "main",
+      branches: [{ name: "main", isDefault: true }],
+      commitSha: "f".repeat(40),
+      isPrivate: false,
+      htmlUrl: "https://github.com/sample/quick-tool",
+      stars: 0,
+      forks: 0,
+      languageBytes: { TypeScript: 600 },
+      treeEntries: makeTree(sources),
+      treeTruncated: false,
+      sources,
+      readme: { path: "README.md", text: sources["README.md"] },
+    });
+    expect(snap.projectSummary.problemStatement).not.toContain("npm install");
+    expect(snap.projectSummary.problemStatement).not.toContain("curl");
+    expect(snap.projectSummary.problemStatement.length).toBeGreaterThan(25);
   });
 
   it("analyzes a React + Vite project with hooks and circular imports without infinite loops", () => {

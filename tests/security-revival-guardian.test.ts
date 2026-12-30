@@ -110,7 +110,13 @@ describe("Repo Revival diagnostics engine", () => {
   it("detects broken imports, missing deps, advisories, missing CI, and exposed secrets with before/after delta", () => {
     const fakeToken = ["ghp", "1234567890abcdef1234567890abcdef"].join("_");
     const sources: Record<string, string> = {
-      "package.json": JSON.stringify({ dependencies: { lodash: "4.17.19" } }),
+      ".env": "API_SECRET=should-not-be-committed",
+      "package.json": JSON.stringify({
+        dependencies: { lodash: "4.17.19" },
+        scripts: { test: 'echo "Error: no test specified" && exit 1' },
+      }),
+      "src/cycle-a.ts": `import { bVal } from "./cycle-b"; export const aVal = bVal;`,
+      "src/cycle-b.ts": `import { aVal } from "./cycle-a"; export const bVal = 1; export const ref = aVal;`,
       "src/app.ts": `import { x } from "./missing-file";\nimport axios from "axios";\nconst key = "${fakeToken}";\nexport const out = [x, axios, key];`,
     };
     const treeEntries = Object.entries(sources).map(([p, c], i) => ({
@@ -146,6 +152,9 @@ describe("Repo Revival diagnostics engine", () => {
     expect(report.findings.some((f) => f.category === "imports" && f.status === "confirmed")).toBe(
       true,
     );
+    expect(report.findings.some((f) => f.id.startsWith("circular-import-"))).toBe(true);
+    expect(report.findings.some((f) => f.id === "committed-env-.env")).toBe(true);
+    expect(report.findings.some((f) => f.id === "placeholder-test-script")).toBe(true);
     expect(
       report.findings.some((f) => f.id.includes("missing-dep") && f.title.includes("axios")),
     ).toBe(true);

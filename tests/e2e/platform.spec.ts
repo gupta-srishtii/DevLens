@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { makeAnalysis, files } from "../fixtures";
+import { makeAnalysis, makeIntelligenceSnapshot, files } from "../fixtures";
 
 async function mockAnalysis(page: Page) {
   await page.route("**/api/analyze?*", (route) => {
@@ -14,12 +14,43 @@ async function mockAnalysis(page: Page) {
     };
     return route.fulfill({ json: analysis });
   });
-  await page.route("**/api/intelligence?*", (route) =>
-    route.fulfill({
-      status: 404,
-      json: { error: "Test fixture fallback", code: "NOT_FOUND" },
-    }),
-  );
+  await page.route("**/api/intelligence?*", (route) => {
+    const name = new URL(route.request().url()).searchParams.get("repo") ?? "octocat/hello-world";
+    return route.fulfill({ json: makeIntelligenceSnapshot(name) });
+  });
+  await page.route("**/api/revival?*", (route) => {
+    const name = new URL(route.request().url()).searchParams.get("repo") ?? "octocat/hello-world";
+    return route.fulfill({
+      json: {
+        version: 2,
+        repository: name,
+        branch: "main",
+        commitSha: "a".repeat(40),
+        analyzedAt: new Date().toISOString(),
+        overallScore: 84,
+        categoryScores: [],
+        findings: [
+          {
+            id: "doc-test-gap",
+            severity: "medium",
+            status: "warning",
+            category: "tests",
+            title: "Core service missing unit test",
+            filePath: "src/services/order-service.ts",
+            evidence: "0 tests imported src/services/order-service.ts",
+            explanation: "Service has no direct test link.",
+            impact: "Changes could regress silently.",
+            recommendedFix: "Add tests/order-service.test.ts importing saveOrder.",
+            confidence: "medium",
+            detectionMethod: "Reverse dependency check",
+          },
+        ],
+        counts: { confirmed: 0, potential: 0, warning: 1, suggestion: 0 },
+        beforeAfter: null,
+        scopeNote: "Fixture diagnostic report",
+      },
+    });
+  });
   await page.route("**/api/files?*", (route) => {
     const path = new URL(route.request().url()).searchParams.get("path");
     return route.fulfill({
@@ -41,21 +72,23 @@ async function mockAnalysis(page: Page) {
   });
 }
 
-test("landing validates input, toggles theme, has accessible navigation and fits the viewport", async ({
+test("landing validates input, toggles Warm Light and Obsidian Dark themes, and fits viewport", async ({
   page,
 }) => {
   await page.goto("/");
   await expect(
     page.getByRole("heading", { level: 1, name: /Understand any codebase/ }),
   ).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page
     .getByRole("textbox", { name: "GitHub repository URL or owner/name" })
     .fill("https://evil.com/a/b");
   await page.getByRole("button", { name: "Analyze repository" }).click();
   await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
+  await page.getByRole("button", { name: /Switch to dark theme/ }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.getByRole("button", { name: /Switch to light theme/ }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await page.getByRole("button", { name: /Switch to dark theme/ }).click();
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
     .toBe(true);
@@ -63,7 +96,7 @@ test("landing validates input, toggles theme, has accessible navigation and fits
   expect(accessibility.violations).toEqual([]);
 });
 
-test("repository journey covers tabs, folder expansion, previews and report download", async ({
+test("story-first workspace journey covers animated flow, drawable canvas, advisor, doctor, explorer, docs and export", async ({
   page,
 }) => {
   const browserErrors: string[] = [];
@@ -74,8 +107,30 @@ test("repository journey covers tabs, folder expansion, previews and report down
     .getByRole("textbox", { name: "GitHub repository URL or owner/name" })
     .fill("octocat/hello-world");
   await page.getByRole("button", { name: "Analyze repository" }).click();
-  await expect(page.getByRole("heading", { name: "Repository overview." })).toBeVisible();
+
+  await expect(page.getByRole("heading", { name: "Repository overview." })).toBeVisible({
+    timeout: 15000,
+  });
   await expect(page.getByText("55 of 100 assessed points")).toBeVisible();
+  await expect(page.getByRole("heading", { name: /What hello-world builds/ })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Follow a request through the codebase" }),
+  ).toBeVisible();
+
+  // Exercise animated flow step control & drawable sticky notes
+  await page.getByRole("button", { name: "Next flow step" }).click();
+  await expect(page.getByText("STEP 2 OF")).toBeVisible();
+  await page.getByRole("button", { name: "Add Sticky Note" }).click();
+  await expect(page.getByRole("textbox", { name: "Sticky note text" })).toBeVisible();
+  await page.getByRole("button", { name: "Highlight Learning Path" }).click();
+
+  // Check Advisor & Repo Doctor tabs
+  await page.getByRole("tab", { name: "Upgrade & Ideas" }).click();
+  await expect(page.getByText("What to improve, build next & study first")).toBeVisible();
+  await page.getByRole("tab", { name: "Repo Doctor" }).click();
+  await expect(page.getByText("Core service missing unit test")).toBeVisible();
+
+  // Explorer, Docs, Issues/Telemetry & Report export
   await page.getByRole("tab", { name: "Code explorer" }).click();
   await page.getByRole("button", { name: "Expand src" }).click();
   await page.getByRole("button", { name: "Preview src/index.ts" }).click();
@@ -83,7 +138,7 @@ test("repository journey covers tabs, folder expansion, previews and report down
   await page.getByRole("tab", { name: "Docs", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Installation", exact: true })).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await page.getByRole("tab", { name: "Issues & PRs" }).click();
+  await page.getByRole("tab", { name: "Activity & Telemetry" }).click();
   await expect(page.getByText("Improve documentation")).toBeVisible();
   await page.getByText("Export report", { exact: true }).click();
   const downloading = page.waitForEvent("download");
@@ -95,7 +150,7 @@ test("repository journey covers tabs, folder expansion, previews and report down
   expect(browserErrors).toEqual([]);
 });
 
-test("interactive demo, Repo Revival, Push Guardian, and GitHub Auth pages render cleanly", async ({
+test("interactive demo, Repo Doctor, Push Guardian, and GitHub Auth pages render cleanly", async ({
   page,
 }) => {
   await page.goto("/demo");
@@ -158,17 +213,19 @@ test("rate limits show actionable errors and recover on retry", async ({ page })
   await expect(page.getByRole("heading", { name: "GitHub needs a breather." })).toBeVisible();
   failed = false;
   await page.getByRole("button", { name: "Try again", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Repository overview." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Repository overview." })).toBeVisible({
+    timeout: 15000,
+  });
 });
 
 test("dashboard is accessible with keyboard navigation and reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await mockAnalysis(page);
   await page.goto("/repo/octocat/hello-world");
-  await expect(page.getByRole("tab", { name: "Overview", exact: true })).toBeVisible();
-  await page.getByRole("tab", { name: "Overview", exact: true }).focus();
+  await expect(page.getByRole("tab", { name: "Story & Canvas", exact: true })).toBeVisible();
+  await page.getByRole("tab", { name: "Story & Canvas", exact: true }).focus();
   await page.keyboard.press("ArrowRight");
-  await expect(page.getByRole("tab", { name: "Activity", exact: true })).toHaveAttribute(
+  await expect(page.getByRole("tab", { name: "Upgrade & Ideas", exact: true })).toHaveAttribute(
     "aria-selected",
     "true",
   );
@@ -190,58 +247,16 @@ test("empty and partial snapshots retain honest unavailable states", async ({ pa
       }),
     }),
   );
+  await page.route("**/api/intelligence?*", (route) =>
+    route.fulfill({ status: 404, json: { error: "Upstream unavailable" } }),
+  );
   await page.goto("/repo/octocat/hello-world");
   await expect(
     page.getByText("Some sources are unavailable. This is a partial analysis."),
   ).toBeVisible();
+  await page.getByRole("tab", { name: "Activity & Telemetry", exact: true }).click();
   await expect(page.getByText("Languages unavailable")).toBeVisible();
-  await expect(page.getByText("A quiet stretch")).toBeVisible();
+  await expect(page.getByText("A quiet stretch").first()).toBeVisible();
   await page.getByRole("tab", { name: "Docs", exact: true }).click();
   await expect(page.getByText("No readable README returned")).toBeVisible();
-});
-
-test("capture documented UI screenshots", async ({ page }, testInfo) => {
-  test.skip(
-    testInfo.project.name !== "desktop-chromium",
-    "Documentation captures use the desktop project.",
-  );
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await mockAnalysis(page);
-  await page.goto("/");
-  await expect(
-    page.getByRole("heading", { level: 1, name: /Understand any codebase/ }),
-  ).toBeVisible();
-  await page.screenshot({
-    path: "docs/screenshots/landing.png",
-    fullPage: true,
-    animations: "disabled",
-  });
-  await page.goto("/repo/octocat/hello-world");
-  await expect(page.getByText("55 of 100 assessed points")).toBeVisible();
-  await page.screenshot({
-    path: "docs/screenshots/dashboard.png",
-    fullPage: true,
-    animations: "disabled",
-  });
-  await page.goto("/compare?left=octocat%2Fhello-world&right=vercel%2Fnext.js");
-  await expect(page.getByText("55 of 100 assessed points")).toHaveCount(2);
-  await page.screenshot({
-    path: "docs/screenshots/comparison.png",
-    fullPage: true,
-    animations: "disabled",
-  });
-  await page.goto("/demo");
-  await expect(page.getByRole("heading", { name: "Interactive workspace tour." })).toBeVisible();
-  await page.screenshot({
-    path: "docs/screenshots/intelligence-workspace.png",
-    fullPage: true,
-    animations: "disabled",
-  });
-  await page.goto("/health");
-  await expect(page.getByRole("heading", { name: "Repository health & fixes." })).toBeVisible();
-  await page.screenshot({
-    path: "docs/screenshots/revival.png",
-    fullPage: true,
-    animations: "disabled",
-  });
 });

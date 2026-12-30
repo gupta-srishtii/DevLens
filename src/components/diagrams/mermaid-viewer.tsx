@@ -5,10 +5,10 @@ import { Code2, Download, ShieldAlert } from "lucide-react";
 import type { MermaidDiagramSpec } from "@/lib/intelligence/types";
 import { Button } from "../ui/button";
 import { downloadText } from "@/lib/reports";
-
-let mermaidInitialized = false;
+import { useTheme } from "../theme-provider";
 
 export function MermaidViewer({ diagrams }: { diagrams: MermaidDiagramSpec[] }) {
+  const { theme } = useTheme();
   const [activeId, setActiveId] = useState(diagrams[0]?.id ?? "");
   const [svg, setSvg] = useState<string>("");
   const [showSource, setShowSource] = useState(false);
@@ -22,15 +22,24 @@ export function MermaidViewer({ diagrams }: { diagrams: MermaidDiagramSpec[] }) 
     let cancelled = false;
     async function renderDiagram() {
       try {
-        if (!mermaidInitialized) {
-          mermaid.initialize({
-            startOnLoad: false,
-            securityLevel: "strict",
-            theme: "dark",
-          });
-          mermaidInitialized = true;
-        }
-        const out = await mermaid.render(`mmd_${uid}_${active!.id}`, active!.code);
+        mermaid.initialize({
+          startOnLoad: false,
+          securityLevel: "strict",
+          theme: theme === "dark" ? "dark" : "base",
+          themeVariables:
+            theme === "light"
+              ? {
+                  background: "#ffffff",
+                  primaryColor: "#eff6ff",
+                  primaryTextColor: "#14161a",
+                  primaryBorderColor: "#2563eb",
+                  lineColor: "#14161a",
+                  secondaryColor: "#ecfdf5",
+                  tertiaryColor: "#fff7ed",
+                }
+              : undefined,
+        });
+        const out = await mermaid.render(`mmd_${uid}_${active!.id}_${theme}`, active!.code);
         if (!cancelled) {
           setSvg(out.svg);
           setRenderError("");
@@ -48,7 +57,7 @@ export function MermaidViewer({ diagrams }: { diagrams: MermaidDiagramSpec[] }) 
     return () => {
       cancelled = true;
     };
-  }, [active, uid]);
+  }, [active, uid, theme]);
 
   if (!active) {
     return (
@@ -132,7 +141,7 @@ export function MermaidViewer({ diagrams }: { diagrams: MermaidDiagramSpec[] }) 
       )}
 
       <div className="mermaid-limits">
-        <strong>Evidence scope & limitations:</strong>
+        <strong>Evidence scope &amp; limitations:</strong>
         <ul>
           {active.limitations.map((lim) => (
             <li key={lim}>{lim}</li>
