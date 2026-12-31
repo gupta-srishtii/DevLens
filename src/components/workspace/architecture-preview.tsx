@@ -92,11 +92,11 @@ export function ArchitecturePreview() {
       <div className="anim-preview-top">
         <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
           <FileCode2 size={13} style={{ color: "var(--dev-blue)" }} />
-          POSTER FLOW STUDIO
+          LIVE FLOW PREVIEW
         </span>
         <span className="anim-status-dot">
           <i />
-          Click any station
+          Click any node
         </span>
       </div>
 

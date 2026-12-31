@@ -40,12 +40,40 @@ import { Button } from "../ui/button";
 import { CodeViewer } from "../shared/code-viewer";
 import { useTheme } from "../theme-provider";
 
-const LAYER_COLORS: Record<string, { label: string; color: string; cls: string }> = {
-  frontend: { label: "Frontend / UI", color: "#0284C7", cls: "flow-cyan" },
-  api: { label: "API / Backend", color: "#2563EB", cls: "flow-blue" },
-  services: { label: "Services / Logic", color: "#059669", cls: "flow-emerald" },
-  data: { label: "Data / Storage", color: "#EA580C", cls: "flow-amber" },
-  external: { label: "Auth / Tests / Output", color: "#7C3AED", cls: "flow-violet" },
+const LAYER_COLORS: Record<
+  string,
+  { label: string; color: string; exportHex: string; cls: string }
+> = {
+  frontend: {
+    label: "Frontend / UI",
+    color: "var(--dev-cyan)",
+    exportHex: "#0284C7",
+    cls: "flow-cyan",
+  },
+  api: {
+    label: "API / Backend",
+    color: "var(--dev-blue)",
+    exportHex: "#2563EB",
+    cls: "flow-blue",
+  },
+  services: {
+    label: "Services / Logic",
+    color: "var(--dev-green)",
+    exportHex: "#047857",
+    cls: "flow-emerald",
+  },
+  data: {
+    label: "Data / Storage",
+    color: "var(--dev-coral)",
+    exportHex: "#C2410C",
+    cls: "flow-amber",
+  },
+  external: {
+    label: "Auth / Tests / Output",
+    color: "var(--dev-violet)",
+    exportHex: "#7C3AED",
+    cls: "flow-violet",
+  },
 };
 
 function roleToLayerColor(role: FileIntelligence["role"]) {
@@ -168,7 +196,8 @@ function buildInitialGraph(
           title: stage.title,
           subtitle: stage.subtitle,
           fileRef: stage.files[0] ?? "",
-          color: isLearning ? "#6D28D9" : theme.color,
+          color: isLearning ? "var(--dev-violet)" : theme.color,
+          exportColor: isLearning ? "#7C3AED" : theme.exportHex,
           isLearning,
         },
         style: traceLearning && !stepNum ? { opacity: 0.45 } : undefined,
@@ -186,10 +215,10 @@ function buildInitialGraph(
         animated: true,
         markerEnd: {
           type: MarkerType.ArrowClosed,
-          color: traceLearning ? "#6D28D9" : theme.color,
+          color: traceLearning ? "#8B5CF6" : theme.exportHex,
         },
         style: {
-          stroke: traceLearning ? "#6D28D9" : theme.color,
+          stroke: traceLearning ? "#8B5CF6" : theme.exportHex,
           strokeWidth: traceLearning ? 2.8 : 2.2,
         },
       };
@@ -213,7 +242,8 @@ function buildInitialGraph(
         tag: stepNum ? `TRACE #${stepNum} · ${file.role.toUpperCase()}` : file.role.toUpperCase(),
         title: file.path.split("/").pop() ?? file.path,
         subtitle: file.path,
-        color: isLearning ? "#6D28D9" : theme.color,
+        color: isLearning ? "var(--dev-violet)" : theme.color,
+        exportColor: isLearning ? "#7C3AED" : theme.exportHex,
         isLearning,
       },
       style: traceLearning && !stepNum ? { opacity: 0.4 } : undefined,

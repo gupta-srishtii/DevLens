@@ -6,12 +6,18 @@ import {
   FileCode2,
   Layers3,
   Lightbulb,
-  Sparkles,
   Target,
+  Workflow,
 } from "lucide-react";
 import type { Analysis } from "@/lib/types";
 import type { IntelligenceSnapshot, ProjectSummary } from "@/lib/intelligence/types";
 import { JargonGlossaryStrip } from "./jargon-tip";
+
+function concise(text: string, max = 115): string {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (clean.length <= max) return clean;
+  return `${clean.slice(0, max - 1).trim()}…`;
+}
 
 function fallbackSummaryFromAnalysis(analysis: Analysis): ProjectSummary {
   const repo = analysis.repository;
@@ -33,17 +39,15 @@ function fallbackSummaryFromAnalysis(analysis: Analysis): ProjectSummary {
 
   return {
     whatIsIt:
-      repo.description ||
-      `${repo.full_name} is a public ${repo.language ?? "software"} repository structured around ${analysis.files?.length ?? 0} root entries.`,
+      repo.description || `${repo.full_name} is a ${repo.language ?? "software"} repo on GitHub.`,
     problemStatement: headings.length
-      ? `Developers working with ${repo.name} need organized workflows covering ${headings.slice(0, 3).join(", ")} without manual glue code.`
-      : `Teams and builders need reusable ${repo.language ?? "source"} modules for ${repo.name} rather than duplicating boilerplate.`,
-    solution: `Maintained on branch "${repo.default_branch}" with ${analysis.files?.length ?? 0} inspected root items${analysis.readme ? ` and a ${analysis.readme.words}-word README guide` : ""}.`,
-    howItWorks:
-      "Inspect root configuration files first, then explore application folders in the canvas or Code Explorer.",
+      ? `Organizes ${headings.slice(0, 2).join(" & ")} workflows cleanly.`
+      : `Provides reusable ${repo.language ?? "source"} modules for ${repo.name}.`,
+    solution: `Structured on branch ${repo.default_branch} (${analysis.files?.length ?? 0} root entries).`,
+    howItWorks: "Entrypoint -> Core modules -> Output.",
     keyFeatures: headings.length
-      ? headings.slice(0, 5)
-      : analysis.technologies.map((t) => `${t.name} (detected via ${t.evidence})`).slice(0, 4),
+      ? headings.slice(0, 4)
+      : analysis.technologies.map((t) => t.name).slice(0, 4),
     techStack,
     flowStages: [],
     startReadingHere: rootFiles.map((f) => ({
@@ -58,11 +62,7 @@ function fallbackSummaryFromAnalysis(analysis: Analysis): ProjectSummary {
   };
 }
 
-function buildRealWorldAnalogy(
-  summary: ProjectSummary,
-  intelligence: IntelligenceSnapshot | null,
-  repoName: string,
-): string {
+function buildShortAnalogy(intelligence: IntelligenceSnapshot | null, repoName: string): string {
   const hasRoutes = Boolean(intelligence?.apiRoutes.length);
   const hasUi = Boolean(
     intelligence?.files.some((f) => f.role === "page" || f.role === "component"),
@@ -70,18 +70,18 @@ function buildRealWorldAnalogy(
   const hasDb = Boolean(intelligence?.architecture.databaseSignals.length);
 
   if (hasUi && hasRoutes && hasDb) {
-    return `Think of ${repoName} like a restaurant: pages take orders from guests, API routes carry validated tickets to kitchen services, and the database remembers every saved order.`;
+    return `${repoName} = UI storefront -> API router -> DB store.`;
   }
   if (hasUi && hasRoutes) {
-    return `Think of ${repoName} like an airport terminal: the screen guides travelers to a check-in desk, while API handlers verify inputs and dispatch background work.`;
+    return `${repoName} = interactive screens -> validated API routes.`;
   }
   if (hasRoutes) {
-    return `Think of ${repoName} like a postal sorting hub: each HTTP endpoint accepts structured envelopes, validates addresses, and routes payloads into core helper modules.`;
+    return `${repoName} = HTTP endpoints -> core domain handlers.`;
   }
   if (hasUi) {
-    return `Think of ${repoName} like an interactive storyboard: reusable screen components transform live state into instant visual feedback in the browser.`;
+    return `${repoName} = reactive component state -> browser UI.`;
   }
-  return `Think of ${repoName} like a precision toolkit: small focused modules do one clean job each and expose predictable helpers (${summary.startReadingHere[0]?.path ?? "root entry"}) for callers.`;
+  return `${repoName} = modular library helpers built for reuse.`;
 }
 
 export function BentoOverview({
@@ -98,14 +98,14 @@ export function BentoOverview({
   onSelectFile?: (path: string) => void;
 }) {
   const summary = intelligence?.projectSummary ?? fallbackSummaryFromAnalysis(analysis);
-  const analogy = buildRealWorldAnalogy(summary, intelligence, analysis.repository.name);
+  const analogy = buildShortAnalogy(intelligence, analysis.repository.name);
   const readFirstThree = summary.startReadingHere.slice(0, 3);
 
   return (
     <section className="bento-studio" aria-label="Bento visual overview and project explainer">
       <div className="proj-overview-head">
         <div>
-          <p className="eyebrow">BENTO STUDIO · EXPLAIN THIS REPO FIRST</p>
+          <p className="eyebrow">BENTO STUDIO · VISUAL SNAPSHOT</p>
           <h2>What {analysis.repository.name} builds &amp; how it works</h2>
         </div>
         <div className="mode-toggle" role="group" aria-label="Explanation detail level">
@@ -122,34 +122,23 @@ export function BentoOverview({
         </div>
       </div>
 
-      {/* Tight 4-Zone Bento Grid */}
+      {/* Crisp Visual Bento Tiles (short scannable labels, zero text walls) */}
       <div className="bento-grid">
-        {/* Bento Card 1: Analog TL;DR + Core Summary */}
         <article className="bento-tile bento-tldr">
           <div className="proj-label-row">
             <BookOpen size={14} />
-            <span>TL;DR ANALOGY &amp; OVERVIEW</span>
+            <span>TL;DR ANALOGY</span>
           </div>
           <p className="bento-analogy">
-            <Sparkles
+            <Workflow
               size={14}
               style={{ display: "inline", marginRight: 6, color: "var(--dev-violet)" }}
             />
             {analogy}
           </p>
-          <p>{summary.whatIsIt}</p>
-          {mode === "technical" && intelligence && (
-            <p className="lab-small" style={{ marginTop: 6 }}>
-              <strong>Snapshot scope:</strong> Branch <code>{intelligence.branch}</code> (
-              <code>{intelligence.commitSha.slice(0, 8)}</code>) ·{" "}
-              {intelligence.coverage.analyzedFiles}/{intelligence.coverage.eligibleFiles} AST-parsed
-              files · {intelligence.apiRoutes.length} route(s) · {intelligence.entryPoints.length}{" "}
-              entrypoint(s).
-            </p>
-          )}
+          <p>{concise(summary.whatIsIt, 118)}</p>
         </article>
 
-        {/* Bento Card 2: Read These 3 Files First */}
         <article className="bento-tile bento-readfirst">
           <div className="proj-label-row violet">
             <Compass size={14} />
@@ -170,39 +159,33 @@ export function BentoOverview({
                     <span>{step.path}</span>
                     <ArrowRight size={11} />
                   </button>
-                  <small>{step.reason}</small>
                 </li>
               ))}
             </ol>
           ) : (
-            <p className="lab-small">Open the Code Explorer tab to inspect top-level files.</p>
+            <p className="lab-small">Open Code explorer to inspect top-level files.</p>
           )}
         </article>
 
-        {/* Bento Card 3: Problem -> Solution Split */}
         <article className="bento-tile bento-ps">
           <div className="proj-ps-grid">
             <div className="proj-subcard ps-box">
               <div className="proj-label-row amber">
                 <Target size={14} />
-                <span>PROBLEM IT SOLVES</span>
+                <span>PROBLEM</span>
               </div>
-              <p>{summary.problemStatement}</p>
+              <p>{concise(summary.problemStatement, 108)}</p>
             </div>
             <div className="proj-subcard sol-box">
               <div className="proj-label-row emerald">
                 <Lightbulb size={14} />
-                <span>HOW IT SOLVES IT</span>
+                <span>SOLUTION</span>
               </div>
-              <p>{summary.solution}</p>
+              <p>{concise(summary.solution, 108)}</p>
             </div>
           </div>
-          <p className="lab-small" style={{ margin: "10px 0 0" }}>
-            <strong>Execution path:</strong> {summary.howItWorks}
-          </p>
         </article>
 
-        {/* Bento Card 4: Stack & Runtime Chips */}
         <article className="bento-tile bento-stack">
           <div className="proj-label-row blue">
             <Layers3 size={14} />
@@ -221,32 +204,47 @@ export function BentoOverview({
               ))}
             </div>
           ) : (
-            <p className="lab-small">No frameworks or languages detected in manifests.</p>
-          )}
-          {summary.keyFeatures.length > 0 && (
-            <ul className="proj-feature-list" style={{ marginTop: 10 }}>
-              {summary.keyFeatures.slice(0, 3).map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
+            <p className="lab-small">No frameworks classified in manifests.</p>
           )}
         </article>
       </div>
 
-      {/* Plain-Language Jargon Tooltips */}
       <JargonGlossaryStrip analysis={analysis} intelligence={intelligence} />
 
-      {summary.citations.length > 0 && (
-        <p className="lab-small" style={{ margin: 0 }}>
-          <strong>Verified source citations:</strong>{" "}
-          {summary.citations.map((cite, idx) => (
-            <span key={cite}>
-              {idx > 0 ? " · " : ""}
-              <code>{cite}</code>
-            </span>
-          ))}
-        </p>
-      )}
+      {/* Progressive Disclosure for full technical summary & citations */}
+      <details className="disclosure-chip">
+        <summary>Inspect detailed breakdown &amp; source citations</summary>
+        <div className="disclosure-body">
+          <p>
+            <strong>Overview:</strong> {summary.whatIsIt}
+          </p>
+          <p>
+            <strong>Problem:</strong> {summary.problemStatement}
+          </p>
+          <p>
+            <strong>Execution:</strong> {summary.howItWorks}
+          </p>
+          {mode === "technical" && intelligence && (
+            <p>
+              <strong>Snapshot:</strong> <code>{intelligence.branch}</code> (
+              <code>{intelligence.commitSha.slice(0, 8)}</code>) ·{" "}
+              {intelligence.coverage.analyzedFiles}/{intelligence.coverage.eligibleFiles} AST-parsed
+              files · {intelligence.apiRoutes.length} route(s).
+            </p>
+          )}
+          {summary.citations.length > 0 && (
+            <p>
+              <strong>Citations:</strong>{" "}
+              {summary.citations.map((c, idx) => (
+                <span key={c}>
+                  {idx > 0 ? " · " : ""}
+                  <code>{c}</code>
+                </span>
+              ))}
+            </p>
+          )}
+        </div>
+      </details>
     </section>
   );
 }

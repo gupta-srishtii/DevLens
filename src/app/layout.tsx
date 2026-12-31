@@ -27,11 +27,11 @@ export const metadata: Metadata = {
     title: "DevLens — Understand any codebase. Maintain every repository.",
   },
 };
-export const viewport: Viewport = { themeColor: "#FBF9F5", colorScheme: "light dark" };
+export const viewport: Viewport = { themeColor: "#0B0F17", colorScheme: "dark light" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" data-theme="light" data-scroll-behavior="smooth">
+    <html lang="en" data-theme="dark" data-scroll-behavior="smooth">
       <body>
         <div role="navigation" aria-label="Skip navigation">
           <a href="#main" className="skip-link">

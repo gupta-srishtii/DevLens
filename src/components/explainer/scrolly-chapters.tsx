@@ -26,6 +26,11 @@ type Chapter = {
   icon: typeof Sparkles;
 };
 
+function trimLabel(text: string, max = 92): string {
+  const clean = text.replace(/\s+/g, " ").trim();
+  return clean.length <= max ? clean : `${clean.slice(0, max - 1).trim()}…`;
+}
+
 function buildChapters(snapshot: IntelligenceSnapshot): Chapter[] {
   const analyzed = snapshot.files.filter((f) => f.status === "analyzed");
   const entryFiles = snapshot.entryPoints.length
@@ -45,14 +50,14 @@ function buildChapters(snapshot: IntelligenceSnapshot): Chapter[] {
   ].slice(0, 4);
 
   const riskNotes: string[] = [];
-  if (snapshot.testFiles.length === 0) riskNotes.push("No test files detected in tree");
+  if (snapshot.testFiles.length === 0) riskNotes.push("No test files");
   const large = analyzed.find((f) => (f.linesOfCode ?? 0) > 320);
-  if (large) riskNotes.push(`Large module: ${large.path} (${large.linesOfCode} lines)`);
+  if (large) riskNotes.push(`Large module: ${large.path}`);
   const unresolved = analyzed.filter((f) =>
     f.imports.some((i) => !i.target && i.specifier.startsWith(".")),
   );
-  if (unresolved.length) riskNotes.push(`${unresolved.length} unresolved relative import(s)`);
-  if (snapshot.coverage.partial) riskNotes.push("Bounded file budget active (partial AST scan)");
+  if (unresolved.length) riskNotes.push(`${unresolved.length} unresolved local import(s)`);
+  if (snapshot.coverage.partial) riskNotes.push("Bounded scan budget active");
 
   return [
     {
@@ -60,8 +65,8 @@ function buildChapters(snapshot: IntelligenceSnapshot): Chapter[] {
       num: "01",
       title: "Hook",
       headline: `Why ${snapshot.repository.split("/")[1] ?? snapshot.repository} exists`,
-      body: snapshot.projectSummary.problemStatement,
-      takeaway: snapshot.projectSummary.whatIsIt,
+      body: trimLabel(snapshot.projectSummary.problemStatement),
+      takeaway: trimLabel(snapshot.projectSummary.whatIsIt, 140),
       files: snapshot.readmeSummary ? [snapshot.readmeSummary.path] : entryFiles.slice(0, 1),
       accent: "blue",
       icon: Sparkles,
@@ -70,12 +75,13 @@ function buildChapters(snapshot: IntelligenceSnapshot): Chapter[] {
       id: "entrypoints",
       num: "02",
       title: "Entrypoints",
-      headline: "Where execution kicks off",
+      headline: "Where execution begins",
       body: snapshot.entryPoints.length
-        ? `Bootstraps from ${snapshot.entryPoints.length} detected entrypoint(s) and loads manifests from ${snapshot.manifests[0]?.path ?? "the repository root"}.`
-        : `Starts inside top-level source modules across ${snapshot.coverage.analyzedFiles} AST-parsed files.`,
-      takeaway:
-        "Open the first entrypoint below before reading utilities so the overall control loop makes sense immediately.",
+        ? `${snapshot.entryPoints.length} entrypoint(s) anchored at ${snapshot.entryPoints[0]}.`
+        : `${snapshot.coverage.analyzedFiles} parsed entry/module files.`,
+      takeaway: trimLabel(
+        `Root manifest: ${snapshot.manifests[0]?.path ?? "none"} · Start with the chips below.`,
+      ),
       files: entryFiles,
       accent: "cyan",
       icon: GitBranch,
@@ -84,15 +90,11 @@ function buildChapters(snapshot: IntelligenceSnapshot): Chapter[] {
       id: "flow",
       num: "03",
       title: "Data & Control Flow",
-      headline: "How requests move across modules",
-      body: snapshot.projectSummary.howItWorks,
-      takeaway:
-        snapshot.apiRoutes.length > 0
-          ? `Detected ${snapshot.apiRoutes.length} route handler(s) including ${snapshot.apiRoutes
-              .slice(0, 2)
-              .map((r) => `${r.method} ${r.path}`)
-              .join(", ")}, wired via ${snapshot.edges.length} resolved local import(s).`
-          : `Observed ${snapshot.edges.length} verified static module connection(s) linking core code.`,
+      headline: "Request path across layers",
+      body: snapshot.apiRoutes.length
+        ? `${snapshot.apiRoutes.length} route handler(s) · ${snapshot.edges.length} local edges.`
+        : `${snapshot.edges.length} AST module links across parsed files.`,
+      takeaway: trimLabel(snapshot.projectSummary.howItWorks, 140),
       files: flowFiles.length ? flowFiles : entryFiles,
       accent: "green",
       icon: Layers3,
@@ -101,14 +103,13 @@ function buildChapters(snapshot: IntelligenceSnapshot): Chapter[] {
       id: "state",
       num: "04",
       title: "State & Storage",
-      headline: "Databases, manifests & runtime setup",
+      headline: "Data, manifests & lockfiles",
       body: snapshot.architecture.databaseSignals.length
-        ? `Persistence signals found: ${snapshot.architecture.databaseSignals.join("; ")}.`
-        : `State & configuration rely on ${snapshot.manifests.length} manifest(s) and ${snapshot.configFiles.length} config file(s) without an external ORM detected in root packages.`,
-      takeaway:
-        snapshot.lockfiles.length > 0
-          ? `Reproducible installs anchored by ${snapshot.lockfiles[0]}.`
-          : "No lockfile detected beside root manifests — check Upgrade & Ideas for next actions.",
+        ? trimLabel(snapshot.architecture.databaseSignals.join(", "))
+        : `${snapshot.manifests.length} manifest(s) · ${snapshot.configFiles.length} config(s).`,
+      takeaway: snapshot.lockfiles.length
+        ? `Locked via ${snapshot.lockfiles[0]}.`
+        : "No lockfile detected in root.",
       files: stateFiles.length ? stateFiles : snapshot.manifests.map((m) => m.path),
       accent: "amber",
       icon: Database,
@@ -117,12 +118,11 @@ function buildChapters(snapshot: IntelligenceSnapshot): Chapter[] {
       id: "risks",
       num: "05",
       title: "Risks & Next Moves",
-      headline: "Where to harden or extend next",
+      headline: "Gaps & hardening ideas",
       body: riskNotes.length
-        ? riskNotes.join(" · ") + "."
-        : `Tested foundation detected (${snapshot.testFiles.length} test file(s)); check Upgrade & Ideas or Repo Doctor for deeper audits.`,
-      takeaway:
-        "Use the Upgrade & Ideas tab for copyable build prompts and Repo Doctor for cycle/secret checks.",
+        ? trimLabel(riskNotes.join(" · "))
+        : `${snapshot.testFiles.length} test file(s) active in repo.`,
+      takeaway: "Open Repo Doctor or Upgrade & Ideas for exact fixes & prompts.",
       files: [...unresolved.map((u) => u.path), ...snapshot.testFiles.slice(0, 2)].slice(0, 4),
       accent: "violet",
       icon: ShieldAlert,

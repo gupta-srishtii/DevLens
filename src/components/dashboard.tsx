@@ -241,28 +241,16 @@ export function Dashboard({ fullName }: { fullName: string }) {
 
           <Tabs value={section} onValueChange={setSection} items={sections}>
             <TabsContent value="story">
-              <BentoOverview
-                analysis={result.data}
-                intelligence={intel.data}
-                mode={mode}
-                onModeChange={setMode}
-                onSelectFile={(p) => setSelectedPath(p)}
-              />
-
               {intel.status === "loading" ? (
                 <div className="flowchart-loading-strip" role="status">
                   <LoaderCircle size={16} className="spin" />
-                  <span>Building Scrollytelling Deck, Vector Packet Relay &amp; Node Canvas…</span>
+                  <span>Building Interactive Flow Diagrams, Vector Packet Relay &amp; Bento…</span>
                 </div>
               ) : intel.data ? (
                 <>
                   <PacketStoryboard
                     stages={intel.data.projectSummary.flowStages}
                     selectedFile={selectedPath}
-                    onSelectFile={(p) => setSelectedPath(p)}
-                  />
-                  <ScrollyChapterDeck
-                    snapshot={intel.data}
                     onSelectFile={(p) => setSelectedPath(p)}
                   />
                   <ProjectFlowchart
@@ -272,12 +260,32 @@ export function Dashboard({ fullName }: { fullName: string }) {
                     selectedPath={selectedPath}
                     onSelectFile={(p) => setSelectedPath(p)}
                   />
+                  <BentoOverview
+                    analysis={result.data}
+                    intelligence={intel.data}
+                    mode={mode}
+                    onModeChange={setMode}
+                    onSelectFile={(p) => setSelectedPath(p)}
+                  />
+                  <ScrollyChapterDeck
+                    snapshot={intel.data}
+                    onSelectFile={(p) => setSelectedPath(p)}
+                  />
                 </>
               ) : (
-                <div className="warning-banner">
-                  Deep AST flowchart unavailable ({intel.error}). Switch to Code explorer, Docs, or
-                  Activity &amp; Telemetry tabs below.
-                </div>
+                <>
+                  <BentoOverview
+                    analysis={result.data}
+                    intelligence={null}
+                    mode={mode}
+                    onModeChange={setMode}
+                    onSelectFile={(p) => setSelectedPath(p)}
+                  />
+                  <div className="warning-banner">
+                    Deep AST flowchart unavailable ({intel.error}). Switch to Code explorer, Docs,
+                    or Activity &amp; Telemetry tabs below.
+                  </div>
+                </>
               )}
             </TabsContent>
 

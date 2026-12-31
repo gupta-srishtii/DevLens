@@ -8,7 +8,6 @@ import {
   FileCode2,
   FolderTree,
   Lightbulb,
-  LoaderCircle,
   RefreshCw,
   Timer,
   Workflow,
@@ -16,6 +15,7 @@ import {
 import type { AnalysisError } from "@/hooks/use-analysis";
 import { Button } from "./ui/button";
 import { RepoInput } from "./repo-input";
+import { DevLensMascot } from "./shared/mascot";
 
 const STORYBOARD_STAGES = [
   {
@@ -63,24 +63,13 @@ export function AnalysisLoading({ fullName }: { fullName?: string }) {
       aria-label="Repository Storyboard Loader"
     >
       <div className="loading-heading" style={{ marginBottom: 0 }}>
-        <span
-          className="loading-lens"
-          style={{
-            background: "var(--dev-blue-wash)",
-            color: "var(--dev-blue)",
-            border: "var(--dev-card-border)",
-          }}
-        >
-          <LoaderCircle size={24} className={reduced ? "" : "spin"} />
-        </span>
+        <DevLensMascot size={64} mood="thinking" label="DevLens mascot analyzing repository" />
         <div>
           <p className="eyebrow" style={{ marginBottom: 4 }}>
             REPO STORYBOARD LOADER · STEP {step + 1} OF {STORYBOARD_STAGES.length}
           </p>
-          <h1>Building visual studio for {fullName ?? "repository"}…</h1>
-          <p>
-            Reading real source files, manifests, and routes from GitHub — never synthetic filler.
-          </p>
+          <h1>Mapping {fullName ?? "repository"}…</h1>
+          <p>Parsing tree, entrypoints &amp; module graph.</p>
         </div>
       </div>
 

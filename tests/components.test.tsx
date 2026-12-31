@@ -88,7 +88,7 @@ describe("creative every-angle repo explainer components", () => {
       />,
     );
 
-    expect(screen.getByText(/Think of hello-world/i)).toBeVisible();
+    expect(screen.getByText(/hello-world =/i)).toBeVisible();
     expect(screen.getByText("READ THESE 3 FILES FIRST")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: /src\/app\/page\.tsx/ }));
     expect(onSelectFile).toHaveBeenCalledWith("src/app/page.tsx");

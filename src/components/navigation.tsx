@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Brand } from "./brand";
+import { DevLensMascot } from "./shared/mascot";
 import { Button } from "./ui/button";
 import { motion } from "motion/react";
 import { useTheme } from "./theme-provider";
@@ -62,7 +63,10 @@ export function Header() {
   return (
     <header className="site-header">
       <div className="site-header-inner">
-        <Brand />
+        <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+          <DevLensMascot size={30} label="DevLens mascot icon" />
+          <Brand />
+        </div>
         <nav
           id="mobile-nav"
           className={open ? "landing-nav open" : "landing-nav"}
@@ -240,7 +244,10 @@ export function AppShell({
           {children}
         </main>
         <footer className="app-footer">
-          <span>Understand any codebase. Diagnose every repository.</span>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+            <DevLensMascot size={24} label="DevLens mascot footer" />
+            Understand any codebase. Diagnose every repository.
+          </span>
           <Link href="/methodology">Data &amp; methodology</Link>
         </footer>
       </div>

@@ -156,6 +156,8 @@ export function nodesToExportItems(nodes: Node[]): CanvasExportItem[] {
         isNote: true,
       };
     }
+    const rawColor = String(data.exportColor ?? data.color ?? "#2563EB");
+    const safeColor = rawColor.startsWith("var(") ? "#2563EB" : rawColor;
     return {
       id: n.id,
       x: n.position.x,
@@ -163,7 +165,7 @@ export function nodesToExportItems(nodes: Node[]): CanvasExportItem[] {
       title: String(data.title ?? n.id),
       subtitle: String(data.subtitle ?? ""),
       tag: String(data.tag ?? "MODULE"),
-      color: String(data.color ?? "#2563EB"),
+      color: safeColor,
     };
   });
 }

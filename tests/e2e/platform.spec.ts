@@ -72,23 +72,24 @@ async function mockAnalysis(page: Page) {
   });
 }
 
-test("landing validates input, toggles Warm Light and Obsidian Dark themes, and fits viewport", async ({
+test("landing validates input, toggles Obsidian Dark and Light themes, shows mascot, and fits viewport", async ({
   page,
 }) => {
   await page.goto("/");
   await expect(
     page.getByRole("heading", { level: 1, name: /Understand any codebase/ }),
   ).toBeVisible();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(page.getByRole("img", { name: "DevLens mascot icon" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page
     .getByRole("textbox", { name: "GitHub repository URL or owner/name" })
     .fill("https://evil.com/a/b");
   await page.getByRole("button", { name: "Analyze repository" }).click();
   await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
-  await page.getByRole("button", { name: /Switch to dark theme/ }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.getByRole("button", { name: /Switch to light theme/ }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.getByRole("button", { name: /Switch to dark theme/ }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
     .toBe(true);
@@ -112,26 +113,26 @@ test("story-first workspace journey covers animated flow, drawable canvas, advis
     timeout: 15000,
   });
   await expect(page.getByText("55 of 100 assessed points")).toBeVisible();
-  await expect(page.getByRole("heading", { name: /What hello-world builds/ })).toBeVisible();
-  await expect(page.getByText("READ THESE 3 FILES FIRST")).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Follow a request packet across real modules" }),
   ).toBeVisible();
+  await expect(page.getByRole("heading", { name: /What hello-world builds/ })).toBeVisible();
+  await expect(page.getByText("READ THESE 3 FILES FIRST")).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Guided code tour: Hook to Next Moves" }),
   ).toBeVisible();
 
-  // Exercise plain-language jargon tooltip, packet storyboard, scrolly chapter, and learning lens
-  await page.getByRole("button", { name: "AST" }).first().click();
-  await expect(page.getByRole("note")).toBeVisible();
+  // Exercise animated flow storyboard, sticky notes, learning trace, jargon tooltip, and scrolly chapters
   await page.getByRole("button", { name: "Next flow step" }).click();
   await expect(page.getByText("STEP 2 OF 3")).toBeVisible();
-  await page.getByRole("button", { name: "Next chapter" }).click();
-  await expect(page.getByText("CHAPTER 02 / 05")).toBeVisible();
   await page.getByRole("button", { name: "Add Sticky Note" }).click({ timeout: 10000 });
   await expect(page.getByRole("textbox", { name: "Sticky note text" })).toBeVisible();
   await page.getByRole("button", { name: "Trace Learning Path" }).click();
   await expect(page.getByRole("button", { name: "Learning Path Traced" })).toBeVisible();
+  await page.getByRole("button", { name: "AST" }).first().click();
+  await expect(page.getByRole("note")).toBeVisible();
+  await page.getByRole("button", { name: "Next chapter" }).click();
+  await expect(page.getByText("CHAPTER 02 / 05")).toBeVisible();
 
   // Check Advisor & Repo Doctor tabs
   await page.getByRole("tab", { name: "Upgrade & Ideas" }).click();

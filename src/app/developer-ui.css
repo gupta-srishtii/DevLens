@@ -1,9 +1,52 @@
-/* DevLens Editorial Poster & Flowchart Studio Design System
- * Default: Warm Studio Light (#FBF9F5 / #F7F6F2 paper, #14161A ink, vibrant cobalt/coral/mint/violet blocks)
- * Toggle: Obsidian Studio Dark (#0E1117 surface, crisp warm hairline borders)
+/* DevLens Obsidian Studio Design System
+ * Default: Obsidian Dark (#0B0F17 canvas, #121826 surfaces, high-contrast sky/cobalt/mint/coral/violet accents)
+ * Optional Light Toggle: Warm Studio Light (#FBF9F5 canvas, #14161A ink)
  */
 
 :root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --dev-bg: #0b0f17;
+  --dev-bg-alt: #0f1522;
+  --dev-surface: #121826;
+  --dev-surface-2: #172033;
+  --dev-border: #253047;
+  --dev-border-strong: #394867;
+  --dev-ink: #f0f6fc;
+  --dev-text: #f0f6fc;
+  --dev-muted: #9fb0c7;
+
+  --dev-blue: #60a5fa;
+  --dev-cyan: #38bdf8;
+  --dev-green: #34d399;
+  --dev-coral: #fb923c;
+  --dev-amber: #fbbf24;
+  --dev-violet: #a78bfa;
+  --dev-red: #f87171;
+
+  --dev-blue-wash: rgba(96, 165, 250, 0.14);
+  --dev-cyan-wash: rgba(56, 189, 248, 0.14);
+  --dev-green-wash: rgba(52, 211, 153, 0.14);
+  --dev-coral-wash: rgba(251, 146, 60, 0.14);
+  --dev-amber-wash: rgba(251, 191, 36, 0.14);
+  --dev-violet-wash: rgba(167, 139, 250, 0.14);
+  --dev-red-wash: rgba(248, 113, 113, 0.14);
+
+  --dev-poster-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  --dev-poster-shadow-sm: 0 3px 12px rgba(0, 0, 0, 0.35);
+  --dev-poster-shadow-hover: 0 10px 28px rgba(0, 0, 0, 0.55);
+  --dev-card-border: 1px solid #29354d;
+
+  --background: #0b0f17;
+  --foreground: #f0f6fc;
+  --card: #121826;
+  --muted: #9fb0c7;
+  --border: #253047;
+  --primary: #60a5fa;
+  --primary-foreground: #09111e;
+  --ring: #60a5fa;
+}
+
 :root[data-theme="light"] {
   color-scheme: light;
   --dev-bg: #fbf9f5;
@@ -37,7 +80,6 @@
   --dev-poster-shadow-hover: 0 5px 0 #14161a;
   --dev-card-border: 1.5px solid #14161a;
 
-  /* Override Tailwind/shadcn base vars in Warm Studio Light */
   --background: #fbf9f5;
   --foreground: #14161a;
   --card: #ffffff;
@@ -46,49 +88,6 @@
   --primary: #2563eb;
   --primary-foreground: #ffffff;
   --ring: #2563eb;
-}
-
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --dev-bg: #0e1117;
-  --dev-bg-alt: #12161f;
-  --dev-surface: #161b22;
-  --dev-surface-2: #1c222b;
-  --dev-border: #2d333b;
-  --dev-border-strong: #444c56;
-  --dev-ink: #f0f6fc;
-  --dev-text: #f0f6fc;
-  --dev-muted: #9ba6b8;
-
-  --dev-blue: #60a5fa;
-  --dev-cyan: #38bdf8;
-  --dev-green: #34d399;
-  --dev-coral: #fb923c;
-  --dev-amber: #fbbf24;
-  --dev-violet: #a78bfa;
-  --dev-red: #f87171;
-
-  --dev-blue-wash: rgba(96, 165, 250, 0.14);
-  --dev-cyan-wash: rgba(56, 189, 248, 0.14);
-  --dev-green-wash: rgba(52, 211, 153, 0.14);
-  --dev-coral-wash: rgba(251, 146, 60, 0.14);
-  --dev-amber-wash: rgba(251, 191, 36, 0.14);
-  --dev-violet-wash: rgba(167, 139, 250, 0.14);
-  --dev-red-wash: rgba(248, 113, 113, 0.14);
-
-  --dev-poster-shadow: 0 3px 0 #05070a;
-  --dev-poster-shadow-sm: 0 2px 0 #05070a;
-  --dev-poster-shadow-hover: 0 6px 0 #05070a;
-  --dev-card-border: 1.5px solid #30363d;
-
-  --background: #0e1117;
-  --foreground: #f0f6fc;
-  --card: #161b22;
-  --muted: #9ba6b8;
-  --border: #2d333b;
-  --primary: #60a5fa;
-  --primary-foreground: #0b111b;
-  --ring: #60a5fa;
 }
 
 body {
@@ -294,7 +293,7 @@ body {
 
 .export-summary {
   background: var(--dev-blue);
-  color: #ffffff;
+  color: var(--primary-foreground);
   border: var(--dev-card-border);
   box-shadow: var(--dev-poster-shadow-sm);
 }
@@ -1034,7 +1033,20 @@ td {
 
 .mode-toggle button[aria-pressed="true"] {
   background: var(--dev-blue);
-  color: #ffffff;
+  color: var(--primary-foreground);
+}
+
+.stage-packet-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: 10px var(--font-mono);
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--dev-blue);
+  color: var(--primary-foreground);
+  width: fit-content;
 }
 
 .proj-what-box,
@@ -1246,19 +1258,6 @@ td {
 .stage-cartoon-node.layer-external.is-active {
   background: var(--dev-violet-wash);
   border-color: var(--dev-violet);
-}
-
-.stage-packet-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font: 10px var(--font-mono);
-  font-weight: 700;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: var(--dev-ink);
-  color: var(--dev-surface);
-  width: fit-content;
 }
 
 .stage-caption-card {
@@ -2357,6 +2356,135 @@ td {
   font-size: 13.5px;
   line-height: 1.65;
   color: var(--dev-text);
+}
+
+/* GPU Cursor Spotlight, Parallax & Magnetic Controls + Mascot Animations */
+.cursor-stage {
+  position: relative;
+  overflow: hidden;
+}
+
+.cursor-spotlight {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 480px;
+  height: 480px;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+  transition: opacity 0.25s ease;
+  background: radial-gradient(
+    circle,
+    rgba(96, 165, 250, 0.16) 0%,
+    rgba(167, 139, 250, 0.08) 42%,
+    transparent 70%
+  );
+  z-index: 0;
+}
+
+[data-theme="light"] .cursor-spotlight {
+  background: radial-gradient(
+    circle,
+    rgba(37, 99, 235, 0.1) 0%,
+    rgba(124, 58, 237, 0.05) 45%,
+    transparent 70%
+  );
+}
+
+.cursor-stage > section {
+  position: relative;
+  z-index: 1;
+}
+
+.parallax-stage,
+.magnetic-wrap {
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.hero-diagram-led {
+  padding-top: 56px;
+  padding-bottom: 56px;
+  gap: 32px 44px;
+  align-items: center;
+}
+
+.hero-inline-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin-top: 20px;
+  font: 12px var(--font-mono);
+  color: var(--dev-muted);
+}
+
+.hero-inline-chips > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hero-inline-chips svg {
+  color: var(--dev-cyan);
+}
+
+.disclosure-chip {
+  border: 1px solid var(--dev-border);
+  border-radius: 9px;
+  background: var(--dev-bg);
+  padding: 8px 12px;
+  font-size: 12.5px;
+}
+
+.disclosure-chip summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--dev-blue);
+}
+
+.disclosure-body {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--dev-border);
+  color: var(--dev-muted);
+}
+
+.disclosure-body p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.devlens-mascot.is-thinking {
+  animation: mascotFloat 2.4s ease-in-out infinite;
+}
+
+@keyframes mascotFloat {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cursor-spotlight {
+    display: none;
+  }
+  .parallax-stage,
+  .magnetic-wrap {
+    transform: none !important;
+    transition: none;
+  }
+  .devlens-mascot.is-thinking {
+    animation: none;
+  }
 }
 
 @media (max-width: 1050px) {
