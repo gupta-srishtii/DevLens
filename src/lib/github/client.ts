@@ -4,6 +4,13 @@ import { z } from "zod";
 const API = "https://api.github.com";
 export const CACHE_SECONDS = 300;
 
+export function resolveGitHubToken(explicitToken?: string): string | undefined {
+  const trimmedExplicit = explicitToken?.trim();
+  if (trimmedExplicit) return trimmedExplicit;
+  const trimmedEnv = process.env.GITHUB_TOKEN?.trim();
+  return trimmedEnv || undefined;
+}
+
 export class GitHubError extends Error {
   constructor(
     message: string,
@@ -36,7 +43,7 @@ export async function github<T>(
     "X-GitHub-Api-Version": "2026-03-10",
     "User-Agent": "DevLens-Repository-Intelligence",
   };
-  const authToken = options.token ?? process.env.GITHUB_TOKEN;
+  const authToken = resolveGitHubToken(options.token);
   if (authToken) headers.Authorization = `Bearer ${authToken}`;
   const bypassCache = Boolean(options.noStore || options.token);
 

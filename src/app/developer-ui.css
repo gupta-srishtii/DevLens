@@ -599,6 +599,71 @@ td {
   color: var(--dev-text);
 }
 
+.rate-limit-hint-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 13px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  background: var(--dev-amber-wash);
+  border: 1px solid var(--dev-amber);
+  color: var(--dev-text);
+}
+
+.bento-eyebrow-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.confidence-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  border: 1px solid var(--dev-border);
+  background: var(--dev-surface-2);
+  color: var(--dev-muted);
+}
+
+.confidence-pill.conf-high {
+  border-color: rgba(16, 185, 129, 0.45);
+  background: rgba(16, 185, 129, 0.12);
+  color: #34d399;
+}
+
+.confidence-pill.conf-medium {
+  border-color: rgba(59, 130, 246, 0.45);
+  background: rgba(59, 130, 246, 0.12);
+  color: #60a5fa;
+}
+
+.confidence-pill.conf-low {
+  border-color: rgba(245, 158, 11, 0.55);
+  background: rgba(245, 158, 11, 0.14);
+  color: #fbbf24;
+}
+
+:root[data-theme="light"] .confidence-pill.conf-high {
+  color: #047857;
+}
+
+:root[data-theme="light"] .confidence-pill.conf-medium {
+  color: #1d4ed8;
+}
+
+:root[data-theme="light"] .confidence-pill.conf-low {
+  color: #b45309;
+}
+
 .failure-icon {
   background: var(--dev-coral-wash);
   border: 1.5px solid var(--dev-coral);

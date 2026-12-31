@@ -27,6 +27,7 @@ import { PacketStoryboard } from "./explainer/packet-storyboard";
 import { ScrollyChapterDeck } from "./explainer/scrolly-chapters";
 import { compact } from "@/lib/utils";
 import type { IntelligenceSnapshot } from "@/lib/intelligence/types";
+import { buildStructuralFallbackSnapshot } from "@/lib/intelligence/fallback";
 import type { RevivalReport } from "@/lib/revival/types";
 import { downloadRevivalReport } from "@/lib/revival/reports";
 import { Button } from "./ui/button";
@@ -95,6 +96,8 @@ export function Dashboard({ fullName }: { fullName: string }) {
     status: "loading" | "ready" | "error";
     data: IntelligenceSnapshot | null;
     error: string;
+    code?: string;
+    retryAt?: string;
   }>({ status: "loading", data: null, error: "" });
 
   const [doctor, setDoctor] = useState<{
@@ -121,6 +124,8 @@ export function Dashboard({ fullName }: { fullName: string }) {
             status: "error",
             data: null,
             error: body.error ?? "Deep code flowchart unavailable.",
+            code: body.code,
+            retryAt: body.retryAt,
           });
         } else {
           const snap = body as IntelligenceSnapshot;
@@ -187,6 +192,22 @@ export function Dashboard({ fullName }: { fullName: string }) {
     setSection("story");
   }
 
+  const fallbackIntel =
+    result.status === "success" && intel.status === "error" && !intel.data
+      ? buildStructuralFallbackSnapshot(result.data, intel.error)
+      : null;
+  const activeIntel = intel.data ?? fallbackIntel;
+
+  function formatResetHint(retryAt?: string) {
+    if (!retryAt) return null;
+    const d = new Date(retryAt);
+    if (Number.isNaN(d.getTime())) return retryAt;
+    return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", timeZoneName: "short" });
+  }
+
+  const resetLabel = formatResetHint(intel.retryAt);
+  const isRateLimit = intel.code === "RATE_LIMITED" || /rate limit/i.test(intel.error);
+
   return (
     <AppShell repository={fullName}>
       {result.status === "loading" ? (
@@ -246,15 +267,30 @@ export function Dashboard({ fullName }: { fullName: string }) {
                   <LoaderCircle size={16} className="spin" />
                   <span>Building Interactive Flow Diagrams, Vector Packet Relay &amp; Bento…</span>
                 </div>
-              ) : intel.data ? (
+              ) : activeIntel ? (
                 <>
+                  {fallbackIntel && (
+                    <div className="rate-limit-hint-bar" role="status">
+                      <span>
+                        <strong>
+                          {isRateLimit
+                            ? "GitHub AST rate limit reached"
+                            : "Structural diagram fallback active"}
+                        </strong>
+                        {resetLabel ? ` · Resets around ${resetLabel}` : ""}
+                        {" · "}
+                        Showing cached/structural flow from root files &amp; README (configure
+                        server <code>GITHUB_TOKEN</code> to raise API quota).
+                      </span>
+                    </div>
+                  )}
                   <PacketStoryboard
-                    stages={intel.data.projectSummary.flowStages}
+                    stages={activeIntel.projectSummary.flowStages}
                     selectedFile={selectedPath}
                     onSelectFile={(p) => setSelectedPath(p)}
                   />
                   <ProjectFlowchart
-                    snapshot={intel.data}
+                    snapshot={activeIntel}
                     mode={mode}
                     onModeChange={setMode}
                     selectedPath={selectedPath}
@@ -262,13 +298,13 @@ export function Dashboard({ fullName }: { fullName: string }) {
                   />
                   <BentoOverview
                     analysis={result.data}
-                    intelligence={intel.data}
+                    intelligence={activeIntel}
                     mode={mode}
                     onModeChange={setMode}
                     onSelectFile={(p) => setSelectedPath(p)}
                   />
                   <ScrollyChapterDeck
-                    snapshot={intel.data}
+                    snapshot={activeIntel}
                     onSelectFile={(p) => setSelectedPath(p)}
                   />
                 </>
@@ -296,7 +332,7 @@ export function Dashboard({ fullName }: { fullName: string }) {
                 <div className="dev-empty-box">
                   {intel.status === "loading"
                     ? "Analyzing repository modules to generate upgrade advice…"
-                    : `Advisor unavailable (${intel.error}).`}
+                    : `Advisor unavailable (${intel.error}). Structural diagram fallback remains active on Story & Canvas.`}
                 </div>
               )}
             </TabsContent>
@@ -379,9 +415,9 @@ export function Dashboard({ fullName }: { fullName: string }) {
             </TabsContent>
 
             <TabsContent value="architecture">
-              {intel.data ? (
+              {activeIntel ? (
                 <IntelligenceWorkspace
-                  snapshot={intel.data}
+                  snapshot={activeIntel}
                   onBranchChange={(b) => setBranch(b)}
                   onFocusFile={(p) => setFocus(p)}
                   onToggleAi={() => setIncludeAi(true)}

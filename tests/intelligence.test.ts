@@ -2,7 +2,10 @@ import { describe, it, expect } from "vitest";
 import { buildIntelligenceSnapshot } from "@/lib/intelligence/engine";
 import { buildAdvisorReport } from "@/lib/intelligence/advisor";
 import { createIntelligenceDemo } from "@/lib/intelligence/demo";
+import { buildStructuralFallbackSnapshot } from "@/lib/intelligence/fallback";
+import { prioritizeTreeForBlobFetch } from "@/lib/intelligence/reading-order";
 import { buildCanvasSvg } from "@/lib/diagrams/export-canvas";
+import { makeAnalysis } from "./fixtures";
 
 function makeTree(sources: Record<string, string>) {
   return Object.entries(sources).map(([path, content], idx) => ({
@@ -264,5 +267,116 @@ describe("Repo Intelligence multi-ecosystem engine", () => {
     const demo = createIntelligenceDemo();
     expect(demo.repository).toBe("fixture/acme-commerce-app");
     expect(demo.coverage.analyzedFiles).toBeGreaterThanOrEqual(6);
+  });
+
+  it("penalizes boilerplate files in Read First ranking and priorizes code/entrypoints", () => {
+    const sources = {
+      ".gitignore": "node_modules/\n.env\n",
+      ".github/workflows/ci.yml": "name: ci",
+      LICENSE: "MIT License",
+      "README.md": "# Skyzic\n\nA lightweight browser audio player.",
+      "package-lock.json": "{}",
+      "package.json": JSON.stringify({ name: "skyzic", main: "src/index.ts" }),
+      "src/index.ts": `import { initPlayer } from "./services/player"; export const start = initPlayer;`,
+      "src/services/player.ts": `export function initPlayer() { return true; }`,
+      "src/app/api/tracks/route.ts": `export async function GET() { return Response.json([]); }`,
+    };
+    const snap = buildIntelligenceSnapshot({
+      repository: "ChickenWings-0/Skyzic",
+      description: null,
+      defaultBranch: "main",
+      branch: "main",
+      branches: [{ name: "main", isDefault: true }],
+      commitSha: "7".repeat(40),
+      isPrivate: false,
+      htmlUrl: "https://github.com/ChickenWings-0/Skyzic",
+      stars: 0,
+      forks: 0,
+      languageBytes: { TypeScript: 1200 },
+      treeEntries: makeTree(sources),
+      treeTruncated: false,
+      sources,
+      readme: { path: "README.md", text: sources["README.md"] },
+    });
+
+    const readingPaths = snap.projectSummary.startReadingHere.map((s) => s.path);
+    expect(readingPaths).not.toContain(".gitignore");
+    expect(readingPaths).not.toContain("LICENSE");
+    expect(readingPaths).not.toContain("README.md");
+    expect(readingPaths).not.toContain("package-lock.json");
+    expect(readingPaths).not.toContain(".github/workflows/ci.yml");
+    expect(readingPaths[0]).toBe("src/index.ts");
+    expect(readingPaths).toContain("src/app/api/tracks/route.ts");
+
+    const ordered = prioritizeTreeForBlobFetch(
+      [
+        ".gitignore",
+        "LICENSE",
+        "README.md",
+        "src/services/player.ts",
+        "src/index.ts",
+        "package.json",
+      ].map((path) => ({ path })),
+    ).map((x) => x.path);
+    expect(ordered.slice(0, 3)).toEqual(["src/index.ts", "package.json", "src/services/player.ts"]);
+  });
+
+  it("labels sparse metadata confidence honestly and avoids branch/entry filler in structural fallback", () => {
+    const sparseSources = {
+      "notes.txt": "raw scratchpad",
+    };
+    const sparseSnap = buildIntelligenceSnapshot({
+      repository: "sample/sparse",
+      description: null,
+      defaultBranch: "main",
+      branch: "main",
+      branches: [{ name: "main", isDefault: true }],
+      commitSha: "8".repeat(40),
+      isPrivate: false,
+      htmlUrl: "https://github.com/sample/sparse",
+      stars: 0,
+      forks: 0,
+      languageBytes: {},
+      treeEntries: makeTree(sparseSources),
+      treeTruncated: false,
+      sources: sparseSources,
+      readme: null,
+    });
+    expect(sparseSnap.projectSummary.confidence).toBe("low");
+    expect(sparseSnap.projectSummary.confidenceReason).toMatch(/sparse/i);
+    expect(sparseSnap.projectSummary.solution).not.toMatch(/Structured on branch/i);
+
+    const analysis = makeAnalysis({
+      files: [
+        {
+          name: ".gitignore",
+          path: ".gitignore",
+          type: "file",
+          size: 20,
+          html_url: null,
+          sha: "1",
+        },
+        { name: "LICENSE", path: "LICENSE", type: "file", size: 1000, html_url: null, sha: "2" },
+        { name: "README.md", path: "README.md", type: "file", size: 200, html_url: null, sha: "3" },
+        { name: "src", path: "src", type: "dir", size: 0, html_url: null, sha: "4" },
+        {
+          name: "package.json",
+          path: "package.json",
+          type: "file",
+          size: 80,
+          html_url: null,
+          sha: "5",
+        },
+      ],
+    });
+    const fallback = buildStructuralFallbackSnapshot(analysis, "Rate limit reached");
+    const fallbackSteps = fallback.projectSummary.startReadingHere.map((s) => s.path);
+    expect(fallbackSteps[0]).toBe("package.json");
+    expect(fallbackSteps).toContain("src");
+    expect(fallbackSteps).not.toContain(".gitignore");
+    expect(fallbackSteps).not.toContain("LICENSE");
+    expect(fallback.projectSummary.solution).not.toMatch(/Structured on branch/i);
+    expect(fallback.projectSummary.confidence).toBe("low");
+    expect(fallback.diagrams[0]?.code).toContain("flowchart LR");
   });
 });

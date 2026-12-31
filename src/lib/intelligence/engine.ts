@@ -328,6 +328,7 @@ export function buildIntelligenceSnapshot(input: {
     entryPoints,
     apiRoutes,
     files,
+    partial,
   });
 
   return {

@@ -165,6 +165,8 @@ export type ProjectSummary = {
   flowStages: ProjectFlowStage[];
   startReadingHere: ProjectReadingStep[];
   citations: string[];
+  confidence?: "high" | "medium" | "low";
+  confidenceReason?: string;
 };
 
 export type AdvisorImprovement = {

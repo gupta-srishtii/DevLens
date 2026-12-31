@@ -4,6 +4,8 @@ import { analyzeRepository } from "@/lib/github/analyze";
 import { repositoryContents } from "@/lib/github/files";
 import { GET as analyzeRoute } from "@/app/api/analyze/route";
 import { GET as filesRoute } from "@/app/api/files/route";
+import { GET as intelligenceRoute } from "@/app/api/intelligence/route";
+import { clearPublicIntelligenceCache } from "@/lib/intelligence/github";
 import { repo, commits, issues, files, user } from "./fixtures";
 
 const ref = { owner: "octocat", repo: "hello-world", fullName: "octocat/hello-world" };
@@ -66,6 +68,7 @@ function mockGitHub(
   return fetcher;
 }
 afterEach(() => {
+  clearPublicIntelligenceCache();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });
@@ -204,5 +207,148 @@ describe("API route contracts", () => {
       repository: { private: false },
       cacheSeconds: 300,
     });
+  });
+
+  it("forwards server-side GITHUB_TOKEN to GitHub API in /api/files and /api/intelligence", async () => {
+    vi.stubEnv("GITHUB_TOKEN", "test-server-pat");
+    const sha40 = "a".repeat(40);
+    const treeSha = "b".repeat(40);
+    const blobSha = "c".repeat(40);
+    const fetcher = vi.fn(async (input: string) => {
+      const path = new URL(input).pathname.replace("/repos/octocat/hello-world", "");
+      if (path === "") return new Response(JSON.stringify(repo), { status: 200 });
+      if (path === "/contents/package.json") {
+        return new Response(
+          JSON.stringify({
+            ...files[2]!,
+            encoding: "base64",
+            content: Buffer.from('{"name":"hello"}').toString("base64"),
+          }),
+          { status: 200 },
+        );
+      }
+      if (path === "/branches")
+        return new Response(JSON.stringify([{ name: "main" }]), { status: 200 });
+      if (path === "/languages")
+        return new Response(JSON.stringify({ TypeScript: 500 }), { status: 200 });
+      if (path === "/readme") {
+        return new Response(
+          JSON.stringify({
+            ...files[1]!,
+            encoding: "base64",
+            content: Buffer.from("# Hello\n\nDemo project.").toString("base64"),
+          }),
+          { status: 200 },
+        );
+      }
+      if (path === "/git/ref/heads/main") {
+        return new Response(JSON.stringify({ object: { sha: sha40 } }), { status: 200 });
+      }
+      if (path === `/git/commits/${sha40}`) {
+        return new Response(JSON.stringify({ tree: { sha: treeSha } }), { status: 200 });
+      }
+      if (path === `/git/trees/${treeSha}`) {
+        return new Response(
+          JSON.stringify({
+            truncated: false,
+            tree: [{ path: "src/index.ts", type: "blob", mode: "100644", sha: blobSha, size: 22 }],
+          }),
+          { status: 200 },
+        );
+      }
+      if (path === `/git/blobs/${blobSha}`) {
+        return new Response(
+          JSON.stringify({
+            sha: blobSha,
+            encoding: "base64",
+            content: Buffer.from("export const ok = 1;").toString("base64"),
+            size: 20,
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response("{}", { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetcher);
+
+    const filesRes = await filesRoute(
+      new Request("http://localhost/api/files?repo=octocat/hello-world&path=package.json"),
+    );
+    expect(filesRes.status).toBe(200);
+
+    const intelRes = await intelligenceRoute(
+      new Request("http://localhost/api/intelligence?repo=octocat/hello-world"),
+    );
+    expect(intelRes.status).toBe(200);
+    const intelBody = await intelRes.json();
+    expect(intelBody.projectSummary.startReadingHere[0]?.path).toBe("src/index.ts");
+
+    for (const [, init] of fetcher.mock.calls as unknown as [string, RequestInit][]) {
+      expect((init?.headers as Record<string, string>)?.Authorization).toBe(
+        "Bearer test-server-pat",
+      );
+    }
+  });
+
+  it("returns 429 with retryAt when uncached /api/intelligence is rate-limited, and serves stale cache when warm", async () => {
+    mockGitHub({
+      "": {
+        body: {},
+        status: 429,
+        headers: { "x-ratelimit-reset": String(Math.floor(Date.now() / 1000) + 120) },
+      },
+    });
+    const coldRes = await intelligenceRoute(
+      new Request("http://localhost/api/intelligence?repo=octocat/hello-world"),
+    );
+    expect(coldRes.status).toBe(429);
+    const coldBody = await coldRes.json();
+    expect(coldBody.code).toBe("RATE_LIMITED");
+    expect(coldBody.retryAt).toBeTruthy();
+
+    // Warm cache with a successful response, then verify 429 falls back cleanly to stale cache
+    const sha40 = "a".repeat(40);
+    const treeSha = "b".repeat(40);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string) => {
+        const path = new URL(input).pathname.replace("/repos/octocat/hello-world", "");
+        if (path === "") return new Response(JSON.stringify(repo), { status: 200 });
+        if (path === "/branches")
+          return new Response(JSON.stringify([{ name: "main" }]), { status: 200 });
+        if (path === "/languages")
+          return new Response(JSON.stringify({ TypeScript: 500 }), { status: 200 });
+        if (path === "/readme") return new Response("{}", { status: 404 });
+        if (path === "/git/ref/heads/main") {
+          return new Response(JSON.stringify({ object: { sha: sha40 } }), { status: 200 });
+        }
+        if (path === `/git/commits/${sha40}`) {
+          return new Response(JSON.stringify({ tree: { sha: treeSha } }), { status: 200 });
+        }
+        if (path === `/git/trees/${treeSha}`) {
+          return new Response(JSON.stringify({ truncated: false, tree: [] }), { status: 200 });
+        }
+        return new Response("{}", { status: 404 });
+      }),
+    );
+
+    const warmRes = await intelligenceRoute(
+      new Request("http://localhost/api/intelligence?repo=octocat/hello-world"),
+    );
+    expect(warmRes.status).toBe(200);
+
+    mockGitHub({
+      "": {
+        body: {},
+        status: 429,
+        headers: { "x-ratelimit-reset": String(Math.floor(Date.now() / 1000) + 120) },
+      },
+    });
+    const staleRes = await intelligenceRoute(
+      new Request("http://localhost/api/intelligence?repo=octocat/hello-world"),
+    );
+    expect(staleRes.status).toBe(200);
+    const staleBody = await staleRes.json();
+    expect(staleBody.warnings.join(" ")).toMatch(/serving cached public intelligence snapshot/i);
   });
 });

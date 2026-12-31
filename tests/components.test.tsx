@@ -10,10 +10,14 @@ import { BentoOverview } from "@/components/explainer/bento-overview";
 import { ScrollyChapterDeck } from "@/components/explainer/scrolly-chapters";
 import { PacketStoryboard } from "@/components/explainer/packet-storyboard";
 import { JargonTerm } from "@/components/explainer/jargon-tip";
+import { Dashboard } from "@/components/dashboard";
 import { makeAnalysis, makeIntelligenceSnapshot } from "./fixtures";
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push }),
+  usePathname: () => "/repo/ChickenWings-0/Skyzic",
+}));
 
 describe("repository input", () => {
   it("displays accessible validation feedback", () => {
@@ -111,5 +115,92 @@ describe("creative every-angle repo explainer components", () => {
     expect(screen.getByText(/STEP 1 OF 3/)).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Next flow step" }));
     expect(screen.getByText(/STEP 2 OF 3/)).toBeVisible();
+  });
+
+  it("ranks real manifests/dirs above boilerplate in BentoOverview fallback", () => {
+    const analysis = makeAnalysis({
+      files: [
+        {
+          name: ".gitignore",
+          path: ".gitignore",
+          type: "file",
+          size: 20,
+          html_url: null,
+          sha: "1",
+        },
+        { name: "LICENSE", path: "LICENSE", type: "file", size: 900, html_url: null, sha: "2" },
+        { name: "README.md", path: "README.md", type: "file", size: 120, html_url: null, sha: "3" },
+        {
+          name: "package.json",
+          path: "package.json",
+          type: "file",
+          size: 90,
+          html_url: null,
+          sha: "4",
+        },
+        { name: "src", path: "src", type: "dir", size: 0, html_url: null, sha: "5" },
+      ],
+    });
+
+    render(
+      <BentoOverview analysis={analysis} intelligence={null} mode="easy" onModeChange={vi.fn()} />,
+    );
+
+    expect(screen.queryByRole("button", { name: /\.gitignore/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /LICENSE/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /package\.json/ })).toBeVisible();
+    expect(screen.queryByText(/Structured on branch/i)).not.toBeInTheDocument();
+  });
+
+  it("shows rate-limit reset hint and structural diagram fallback on /api/intelligence 429", async () => {
+    const analysis = makeAnalysis({
+      files: [
+        {
+          name: ".gitignore",
+          path: ".gitignore",
+          type: "file",
+          size: 20,
+          html_url: null,
+          sha: "1",
+        },
+        { name: "LICENSE", path: "LICENSE", type: "file", size: 900, html_url: null, sha: "2" },
+        {
+          name: "package.json",
+          path: "package.json",
+          type: "file",
+          size: 90,
+          html_url: null,
+          sha: "3",
+        },
+        { name: "src", path: "src", type: "dir", size: 0, html_url: null, sha: "4" },
+      ],
+    });
+    const originalFetch = globalThis.fetch;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string) => {
+        if (String(input).includes("/api/analyze")) {
+          return new Response(JSON.stringify(analysis), { status: 200 });
+        }
+        return new Response(
+          JSON.stringify({
+            error: "GitHub API rate limit reached",
+            code: "RATE_LIMITED",
+            retryAt: "2026-12-31T08:00:00Z",
+          }),
+          { status: 429 },
+        );
+      }),
+    );
+
+    try {
+      render(<Dashboard fullName="ChickenWings-0/Skyzic" />);
+      expect(await screen.findByText(/GitHub AST rate limit reached/i)).toBeVisible();
+      expect(screen.getByText(/Resets around/i)).toBeVisible();
+      expect(screen.getAllByText(/Root Entrypoints & Manifests/i)[0]).toBeVisible();
+      expect(screen.getByText("READ THESE 3 FILES FIRST")).toBeVisible();
+    } finally {
+      vi.stubGlobal("fetch", originalFetch);
+    }
   });
 });

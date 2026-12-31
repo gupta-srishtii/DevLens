@@ -10,7 +10,8 @@ import {
   Workflow,
 } from "lucide-react";
 import type { Analysis } from "@/lib/types";
-import type { IntelligenceSnapshot, ProjectSummary } from "@/lib/intelligence/types";
+import type { IntelligenceSnapshot } from "@/lib/intelligence/types";
+import { synthesizeAnalysisSummary } from "@/lib/intelligence/fallback";
 import { JargonGlossaryStrip } from "./jargon-tip";
 
 function concise(text: string, max = 115): string {
@@ -19,50 +20,8 @@ function concise(text: string, max = 115): string {
   return `${clean.slice(0, max - 1).trim()}…`;
 }
 
-function fallbackSummaryFromAnalysis(analysis: Analysis): ProjectSummary {
-  const repo = analysis.repository;
-  const headings = analysis.readme?.headings ?? [];
-  const techStack = [
-    ...(analysis.languages ?? []).slice(0, 4).map((l) => ({
-      label: `${l.name} ${l.percentage.toFixed(0)}%`,
-      category: "language" as const,
-      evidence: "GitHub Linguist",
-    })),
-    ...analysis.technologies.map((t) => ({
-      label: t.name,
-      category: "tooling" as const,
-      evidence: t.evidence,
-    })),
-  ];
-
-  const rootFiles = (analysis.files ?? []).filter((f) => f.type === "file").slice(0, 3);
-
-  return {
-    whatIsIt:
-      repo.description || `${repo.full_name} is a ${repo.language ?? "software"} repo on GitHub.`,
-    problemStatement: headings.length
-      ? `Organizes ${headings.slice(0, 2).join(" & ")} workflows cleanly.`
-      : `Provides reusable ${repo.language ?? "source"} modules for ${repo.name}.`,
-    solution: `Structured on branch ${repo.default_branch} (${analysis.files?.length ?? 0} root entries).`,
-    howItWorks: "Entrypoint -> Core modules -> Output.",
-    keyFeatures: headings.length
-      ? headings.slice(0, 4)
-      : analysis.technologies.map((t) => t.name).slice(0, 4),
-    techStack,
-    flowStages: [],
-    startReadingHere: rootFiles.map((f) => ({
-      path: f.path,
-      label: "Root File",
-      reason: "Top-level repository file",
-    })),
-    citations: [
-      ...(analysis.readme ? [analysis.readme.path] : []),
-      ...rootFiles.map((f) => f.path),
-    ],
-  };
-}
-
-function buildShortAnalogy(intelligence: IntelligenceSnapshot | null, repoName: string): string {
+function buildShortAnalogy(intelligence: IntelligenceSnapshot | null, analysis: Analysis): string {
+  const repoName = analysis.repository.name;
   const hasRoutes = Boolean(intelligence?.apiRoutes.length);
   const hasUi = Boolean(
     intelligence?.files.some((f) => f.role === "page" || f.role === "component"),
@@ -81,6 +40,12 @@ function buildShortAnalogy(intelligence: IntelligenceSnapshot | null, repoName: 
   if (hasUi) {
     return `${repoName} = reactive component state -> browser UI.`;
   }
+  if (analysis.technologies.length) {
+    return `${repoName} = ${analysis.technologies
+      .slice(0, 2)
+      .map((t) => t.name)
+      .join(" + ")} project modules.`;
+  }
   return `${repoName} = modular library helpers built for reuse.`;
 }
 
@@ -97,15 +62,28 @@ export function BentoOverview({
   onModeChange: (mode: "easy" | "technical") => void;
   onSelectFile?: (path: string) => void;
 }) {
-  const summary = intelligence?.projectSummary ?? fallbackSummaryFromAnalysis(analysis);
-  const analogy = buildShortAnalogy(intelligence, analysis.repository.name);
+  const summary = intelligence?.projectSummary ?? synthesizeAnalysisSummary(analysis);
+  const analogy = buildShortAnalogy(intelligence, analysis);
   const readFirstThree = summary.startReadingHere.slice(0, 3);
+  const confidence = summary.confidence ?? "medium";
 
   return (
     <section className="bento-studio" aria-label="Bento visual overview and project explainer">
       <div className="proj-overview-head">
         <div>
-          <p className="eyebrow">BENTO STUDIO · VISUAL SNAPSHOT</p>
+          <div className="bento-eyebrow-row">
+            <p className="eyebrow">BENTO STUDIO · VISUAL SNAPSHOT</p>
+            <span
+              className={`confidence-pill conf-${confidence}`}
+              title={summary.confidenceReason ?? "Evidence-based summary confidence"}
+            >
+              {confidence === "high"
+                ? "High confidence"
+                : confidence === "low"
+                  ? "Low confidence · Sparse metadata"
+                  : "Medium confidence"}
+            </span>
+          </div>
           <h2>What {analysis.repository.name} builds &amp; how it works</h2>
         </div>
         <div className="mode-toggle" role="group" aria-label="Explanation detail level">
